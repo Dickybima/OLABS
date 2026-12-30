@@ -7,9 +7,10 @@ import PriceChart from '../components/PriceChart'
 import { messageOf, useToast } from '../components/Toast'
 import { config } from '../config'
 import { adapter } from '../lib/adapter'
+import { intervals } from '../lib/candles'
 import { ago, amount, count, price, rate, short, usd } from '../lib/format'
 import { useAccount, useLoad, useTitle } from '../lib/hooks'
-import type { Coin, Quote, Range } from '../lib/types'
+import type { Coin, Interval, Quote } from '../lib/types'
 
 function TradeBox({ coin }: { coin: Coin }) {
   const account = useAccount()
@@ -97,11 +98,11 @@ function VestingBox({ coin }: { coin: Coin }) {
 
 export default function CoinPage() {
   const { address = '' } = useParams()
-  const [range, setRange] = useState<Range>('24H')
+  const [interval, setInterval] = useState<Interval>('1m')
   const [tab, setTab] = useState<'activity' | 'holders'>('activity')
   const { data: coin, error, reload } = useLoad(() => adapter.getCoin(address), address)
   const id = coin?.address ?? ''
-  const history = useLoad(async () => (id ? adapter.priceHistory(id, range) : []), `${id}:${range}`)
+  const history = useLoad(async () => (id ? adapter.candles(id, interval) : []), `${id}:${interval}`)
   const trades = useLoad(async () => (id ? adapter.recentTrades(id) : []), id)
   const holders = useLoad(async () => (id ? adapter.holders(id) : []), id)
   useTitle(coin ? `$${coin.symbol}` : t('Coin'))
@@ -118,8 +119,8 @@ export default function CoinPage() {
             <div className="coin-title"><h1 className="clip">{coin.name}</h1><span className="muted">${coin.symbol}</span> <CopyAddress value={coin.address} /></div>
             <div className="end"><strong className="big">{price(coin.priceUsd)}</strong><br /><Change value={coin.change24h} />{coin.change24h !== null && <span className="muted"> 24h</span>}</div>
           </div>
-          <div className="ranges">{(['1H', '24H', '7D', 'All'] as Range[]).map((r) => <button type="button" key={r} aria-pressed={range === r} onClick={() => setRange(r)}>{r === 'All' ? t('All') : r}</button>)}</div>
-          {history.data?.length ? <PriceChart points={history.data} /> : <div className="chart skeleton" />}
+          <div className="ranges" role="group" aria-label={t('Candle length')}>{(Object.keys(intervals) as Interval[]).map((i) => <button type="button" key={i} aria-pressed={interval === i} onClick={() => setInterval(i)}>{i}</button>)}</div>
+          {history.data?.length ? <PriceChart candles={history.data} interval={interval} /> : <div className="chart skeleton" />}
           <dl className="facts">
             <div><dt>{t('Market cap')}</dt><dd>{usd(coin.marketCapUsd)}</dd></div>
             <div><dt>{t('24h volume')}</dt><dd>{usd(coin.volume24hUsd)}</dd></div>

@@ -2,7 +2,8 @@ import { t } from './i18n'
 import { encodeAbiParameters, formatUnits, getAddress, hexToString, isAddressEqual, keccak256, maxUint256, parseEventLogs, parseUnits, stringToHex, toHex, zeroAddress, type Address, type Hex } from 'viem'
 import { config, pairings, type Pairing } from '../config'
 import { launchpadAbi, quoterAbi, routerAbi, stateAbi, tokenAbi } from './abi'
-import type { Coin, Holder, LaunchInput, LaunchpadAdapter, PricePoint, Quote, Trade } from './types'
+import { toCandles } from './candles'
+import type { Coin, Holder, LaunchInput, LaunchpadAdapter, Quote, Trade } from './types'
 import { connect, disconnect, explain, getAccount, onWalletChange, publicClient as client, signer, signIn, wallets } from './wallet'
 
 const pad = config.contracts.launchpad as Address
@@ -97,6 +98,20 @@ async function loadTrades({ coin, pair }: Launch, count: number) {
   const merged = [...list.slice(0, missing), ...(known?.list ?? [])].slice(0, MAX_TRADES)
   history.set(coin, { count, list: merged })
   return merged
+}
+
+/** The coin lists only need the last day; the chart reads as far back as the limit. */
+async function loadOlder({ launch: { coin, pair }, trades, count }: Entry) {
+  const sign = BigInt(coin) < BigInt(pair) ? 1 : -1
+  const list = [...trades]
+  while (list.length < Math.min(count, MAX_TRADES)) {
+    const total = Number(await client.readContract({ ...launchpad, functionName: 'tradeCount', args: [coin] }))
+    const page = await client.readContract({ ...launchpad, functionName: 'getTrades', args: [coin, BigInt(total - count + list.length), PAGE] })
+    if (!page.length) break
+    list.push(...page.map((t) => ({ ...t, tick: t.tick * sign, time: t.time * 1000 })))
+  }
+  if (list.length > trades.length && history.get(coin)?.count === count) history.set(coin, { count, list })
+  return list
 }
 
 async function build(launches: readonly Launch[]): Promise<Entry[]> {
@@ -313,18 +328,15 @@ export const chainAdapter: LaunchpadAdapter = {
     const list = coin ? [await entry(coin)] : await visible()
     return list.flatMap((e) => e.trades.slice(0, 30).map((t, i) => toTrade(e, t, i))).sort((a, b) => b.time - a.time).slice(0, 30)
   },
-  async priceHistory(address, range) {
+  async candles(address, interval) {
     const e = await entry(address)
-    const now = Date.now()
-    const oldest = e.trades.length < e.count ? e.trades[e.trades.length - 1].time : e.coin.createdAt
-    const from = Math.max(oldest, now - { '1H': DAY / 24, '24H': DAY, '7D': 7 * DAY, All: Infinity }[range])
-    let i = e.trades.length - 1
-    let tick = e.trades.length < e.count ? e.trades[i].tick : e.launch.startTick
-    return Array.from({ length: 121 }, (_, n): PricePoint => {
-      const time = n === 120 ? now : from + ((now - from) * n) / 120
-      while (i >= 0 && (n === 120 || e.trades[i].time <= time)) tick = e.trades[i--].tick
-      return { time, price: tickPrice(tick, e.pairing) * e.usd }
-    })
+    const trades = await loadOlder(e)
+    const complete = trades.length >= e.count
+    const usd = (tick: number) => tickPrice(tick, e.pairing) * e.usd
+    // The opening price is known only when the history reaches back to the launch.
+    const open = usd(complete ? e.launch.startTick : trades[trades.length - 1].tick)
+    if (!trades.length) return toCandles([{ time: e.coin.createdAt, price: open, volume: 0 }], open, interval)
+    return toCandles(trades.map((t) => ({ time: t.time, price: usd(t.tick), volume: num(t.pairAmount, e.pairing.decimals) * e.usd })).reverse(), open, interval)
   },
   async holders(address) {
     const e = await entry(address)

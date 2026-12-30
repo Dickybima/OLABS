@@ -31,8 +31,9 @@ export interface Trade {
   time: number
 }
 
-export interface PricePoint { time: number; price: number }
-export type Range = '1H' | '24H' | '7D' | 'All'
+/** `time` is when the candle starts; prices and volume are in USD. */
+export interface Candle { time: number; open: number; high: number; low: number; close: number; volume: number }
+export type Interval = '1m' | '5m' | '15m' | '1h' | '4h' | '1D'
 export interface Holder { address: string; label?: 'You' | 'Liquidity pool' | 'Fees and vesting'; percent: number }
 export interface Stats { volume: number; earnings: number; launched: number; trades: number }
 export interface Quote { out: number; feePaid: number; priceImpact: number }
@@ -89,7 +90,8 @@ export interface LaunchpadAdapter {
   listCoins(): Promise<Coin[]>
   getCoin(address: string): Promise<Coin | null>
   recentTrades(coin?: string): Promise<Trade[]>
-  priceHistory(coin: string, range: Range): Promise<PricePoint[]>
+  /** Oldest first, and never empty. */
+  candles(coin: string, interval: Interval): Promise<Candle[]>
   holders(coin: string): Promise<Holder[]>
   portfolio(): Promise<Portfolio>
   /** Share of supply (0-100) an opening buy would get. */

@@ -1,6 +1,7 @@
 import { t } from './i18n'
 import { config, getPairing, pairings } from '../config'
-import type { Coin, Holder, LaunchInput, LaunchpadAdapter, Portfolio, PricePoint, Quote, Trade } from './types'
+import { intervals, toCandles } from './candles'
+import type { Coin, Holder, LaunchInput, LaunchpadAdapter, Portfolio, Quote, Trade } from './types'
 
 // Simulated data only. Nothing here touches a wallet or a chain.
 const HOUR = 3_600_000
@@ -180,16 +181,14 @@ export const demoAdapter: LaunchpadAdapter = {
     const sample = coin ? sampleTrades(find(coin)) : seeded.flatMap((c) => sampleTrades(c).slice(0, 3))
     return [...own, ...sample].sort((a, b) => b.time - a.time).slice(0, 30)
   },
-  async priceHistory(address, range) {
+  async candles(address, interval) {
     const c = find(address)
     const now = Date.now()
-    const span = { '1H': HOUR, '24H': DAY, '7D': 7 * DAY, All: Infinity }[range]
-    const from = Math.max(c.createdAt, now - span)
-    const points: PricePoint[] = Array.from({ length: 121 }, (_, i) => {
-      const time = from + ((now - from) * i) / 120
-      return { time, price: priceAt(c, time) }
-    })
-    return points
+    const step = intervals[interval] / 8
+    const from = Math.max(c.createdAt, now - 150 * intervals[interval])
+    const times = Array.from({ length: Math.floor((now - from) / step) + 1 }, (_, i) => from + i * step)
+    const each = (view(c).volume24hUsd * step) / DAY
+    return toCandles([...times, now].map((time) => ({ time, price: priceAt(c, time), volume: each * (0.3 + Math.abs(Math.sin(time / step * 1.7)) * 1.4) })), priceAt(c, from), interval)
   },
   async holders(address) {
     const c = find(address)
