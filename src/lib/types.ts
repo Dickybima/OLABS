@@ -83,6 +83,8 @@ export interface LaunchpadAdapter {
   wallets?(): { id: string; name: string; icon?: string }[]
   connect(wallet?: string): Promise<string>
   disconnect(): Promise<void>
+  /** Email sign-in and more wallets, when the network's adapter offers them. */
+  signIn?: { ready(): Promise<boolean>; open(how: 'wallet' | 'email'): void; exportKey(): (() => Promise<void>) | null }
   stats(): Promise<Stats>
   listCoins(): Promise<Coin[]>
   getCoin(address: string): Promise<Coin | null>

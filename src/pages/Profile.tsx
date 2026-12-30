@@ -1,11 +1,11 @@
 import { t } from '../lib/i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CoinCard, CoinImage, ConnectButton, PairIcon } from '../components/Bits'
+import { CoinCard, CoinImage, ConnectButton, CopyAddress, PairIcon } from '../components/Bits'
 import { messageOf, useToast } from '../components/Toast'
-import { getPairing } from '../config'
+import { config, getPairing } from '../config'
 import { adapter } from '../lib/adapter'
-import { amount, short, usd } from '../lib/format'
+import { amount, usd } from '../lib/format'
 import { useAccount, useLoad, useTitle } from '../lib/hooks'
 
 export default function Profile() {
@@ -20,6 +20,7 @@ export default function Profile() {
   const assets = Object.entries(wallet?.assets ?? {}).filter(([s]) => showStocks || getPairing(s).group === 'Crypto')
   const created = coins?.filter((c) => c.creator.toLowerCase() === account.toLowerCase()) ?? []
   const held = coins?.filter((c) => (wallet?.coins[c.address] ?? 0) > 0) ?? []
+  const exportKey = adapter.signIn?.exportKey()
   const claimable = wallet?.claimableUsd ?? 0
   const claim = async () => {
     setBusy(t('Claiming…'))
@@ -27,7 +28,8 @@ export default function Profile() {
   }
   return (
     <main className="wrap stack page">
-      <div className="row"><h1>{short(account)}</h1><button type="button" className="btn outline" onClick={() => adapter.disconnect().catch((e) => toast(messageOf(e)))}>{t('Disconnect')}</button></div>
+      <div className="row"><h1><CopyAddress value={account} /></h1>{exportKey && <button type="button" className="btn outline" onClick={() => exportKey().catch((e) => toast(messageOf(e)))}>{t('Export private key')}</button>}<button type="button" className="btn outline" onClick={() => adapter.disconnect().catch((e) => toast(messageOf(e)))}>{t('Disconnect')}</button></div>
+      {exportKey && <p className="muted funding">{t('To start trading, send OKB to this address on {0}. Export the private key to keep a backup of your own.', config.network.name)}</p>}
       <div className="profile-top">
         <section className="panel earn"><h2>{t('Claimable earnings')}</h2><strong className="huge">{usd(claimable)}</strong><button type="button" className="btn" disabled={claimable <= 0 || Boolean(busy)} onClick={claim}>{busy || t('Claim')}</button></section>
         <section className="panel"><div className="row"><h2>{t('Balances')}</h2><button type="button" className="text-btn" aria-expanded={showStocks} onClick={() => setShowStocks(!showStocks)}>{t(showStocks ? 'Hide stocks' : 'Show stocks')}</button></div><dl className="lines assets">{assets.map(([s, n]) => <div key={s}><dt className="inline"><PairIcon symbol={s} />{s}</dt><dd>{amount(n)}</dd></div>)}</dl></section>

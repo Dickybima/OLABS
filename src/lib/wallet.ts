@@ -67,10 +67,34 @@ export async function connect(id?: string) {
   return list[0]
 }
 export async function disconnect() {
+  if (viaPrivy()) privy?.signOut()
   remember(null)
   active?.removeListener?.('accountsChanged', accountsChanged)
   active = account = null
   emit()
+}
+
+// Privy adds email sign-in and many more wallets. It lives in src/privy.tsx, loads after the page, and
+// everything above keeps working if it cannot be reached.
+export type SignIn = 'wallet' | 'email'
+export interface Privy { open(how: SignIn): void; signOut(): void; exportKey(address: string): Promise<void> }
+let privy: Privy | null = null
+let settle: (ok: boolean) => void
+const loaded = new Promise<boolean>((done) => { settle = done })
+/** Called by Privy whenever it is ready, or with nothing when it will not be. */
+export function setPrivy(next: Privy | null) { privy = next; settle(Boolean(next)) }
+/** How the person signed in through Privy, and with which address. */
+export const viaPrivy = () => { const [, how, address] = remembered()?.match(/^privy:(wallet|email):(.*)$/) ?? []; return how ? { how: how as SignIn, address } : null }
+export function useFromPrivy(how: SignIn, provider: EIP1193Provider, address: Address) {
+  remember(`privy:${how}:${address}`)
+  use(provider, address)
+}
+export const signIn = {
+  /** False if it has not loaded within six seconds of opening the page. */
+  ready: async () => Boolean(privy) || Promise.race([loaded, new Promise<boolean>((done) => setTimeout(() => done(Boolean(privy)), Math.max(0, 6000 - performance.now())))]),
+  open: (how: SignIn) => privy?.open(how),
+  /** Only wallets made by Privy have a key it can show. */
+  exportKey: () => (viaPrivy()?.how === 'email' && account && privy ? () => privy!.exportKey(account!) : null),
 }
 
 async function toNetwork(provider: EIP1193Provider) {

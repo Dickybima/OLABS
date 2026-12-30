@@ -13,7 +13,7 @@ const DocsEn = () => (
     <p>{brand} lets anyone launch a coin on {network.name} and earn from every trade.{config.demo && ' This is a preview: coins, balances and trades are simulated.'}</p>
     <h2>Launching a coin</h2>
     <ol>
-      <li>Connect a wallet such as OKX Wallet or MetaMask, with some OKB for network fees.</li>
+      <li>Connect a wallet such as OKX Wallet or MetaMask, or sign in with your email to get one. You need some OKB on {network.name} for network fees.</li>
       <li>On the <Link to="/create">launch page</Link>, add an image, name and ticker.</li>
       <li>Pick a trading pair: crypto or a tokenised stock.</li>
       <li>Set your fee, add an opening buy if you want one, and confirm in your wallet.</li>
@@ -47,6 +47,7 @@ const TermsEn = () => (
     <p>By using {brand} you agree to these terms. If you do not agree, do not use the site.</p>
     <h2>What {brand} is</h2>
     <p>{brand} is a website for using smart contracts on {network.name}. You trade from your own wallet, directly with those contracts. {brand} does not hold your money or keys, and cannot reverse a transaction or recover a lost wallet.</p>
+    <p>If you sign in with an email, your wallet is provided by Privy, not by {brand}. If you lose access to that email, you may lose the wallet, so export its private key and keep it safe.</p>
     <h2>Coins are made by users</h2>
     <p>Anyone can launch a coin. {brand} does not review, endorse or guarantee any of them. A coin being listed here is not a recommendation, and nothing on this site is financial, legal or tax advice.</p>
     <h2>Risks</h2>
@@ -77,7 +78,7 @@ const TermsEn = () => (
 
 const PrivacyEn = () => (
   <Page title="Privacy policy" dated>
-    <p>{brand} has no user accounts and does not ask for your name, email or phone number.</p>
+    <p>{brand} does not ask for your name or phone number. You can use it with a wallet alone. Your email is only needed if you choose to sign in with it, and it goes to Privy, which runs our sign-in.</p>
     <h2>What is public</h2>
     <p>Launches and trades are recorded on {network.name}: your wallet address, amounts and times, and any image, text and links you add to a coin. Anyone can see them, and nobody can delete them, including {brand}. Do not put personal information in a coin.</p>
     <h2>What stays in your browser</h2>
@@ -85,6 +86,7 @@ const PrivacyEn = () => (
     <h2>Who else receives data</h2>
     <ul>
       <li>Vercel hosts the site and handles technical data such as your IP address.</li>
+      <li>Privy runs wallet connections and email sign-in. It receives your IP address and, if you sign in with it, your email and the address of the wallet it makes for you.</li>
       <li>The {network.name} network endpoint receives your IP address and the wallet addresses being looked up.</li>
       <li>Some coins use an image from another website. That website receives your IP address when the image loads.</li>
       <li>Your wallet app and any site you open from here have their own privacy policies.</li>

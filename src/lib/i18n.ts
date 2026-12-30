@@ -10,6 +10,8 @@ const zh = {
   'Search coins, addresses or creators': '搜索代币、地址或创作者', 'Search coins, CA, creators': '搜索代币、合约、创作者', 'No coins match “{0}”.': '没有找到与“{0}”匹配的代币。',
   'Terms': '条款', 'Privacy': '隐私', 'Docs': '文档', 'Built on': '构建于', 'Preview build. Coins, balances and trades are simulated.': '预览版本。代币、余额和交易均为模拟数据。',
   'Launch, trade, earn': '发行、交易、赚取', 'Last updated {0}': '最后更新：{0}', 'Page not found': '页面不存在', 'Back to coins': '返回代币列表',
+  'Connect to {0}': '连接 {0}', 'Use a wallet': '使用钱包', 'OKX Wallet, MetaMask and more': 'OKX Wallet、MetaMask 等', 'Use your email': '使用邮箱', 'We’ll set up a wallet for you': '我们会为你创建一个钱包', 'Export private key': '导出私钥',
+  'To start trading, send OKB to this address on {0}. Export the private key to keep a backup of your own.': '开始交易前，请在 {0} 上向此地址转入 OKB。你可以导出私钥，自行备份。',
   'Connect a wallet': '连接钱包', 'Choose a wallet': '选择钱包', 'No wallet found': '未找到钱包', 'Open this page in a wallet app, or install one.': '请在钱包应用中打开本页面，或安装一个钱包。', 'Close': '关闭',
   // Home
   'Where bold ideas become live markets.': '让大胆创意，\n成为真实市场。', 'Create your coin, pair it with OKB, Bitcoin or stocks like NVIDIA, and get paid each time someone trades it.': '创建你的代币，与 OKB、比特币或英伟达等股票配对，每当有人交易，你都能获得收入。', 'How it works': '了解运作方式', 'Just launched': '最新发行', '{0} ago': '{0}前', 'Volume': '交易量', 'Creator earnings': '创作者收入', 'Tokens launched': '已发行代币', 'Trades': '交易数',

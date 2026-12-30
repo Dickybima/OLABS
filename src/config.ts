@@ -23,6 +23,8 @@ const contracts = { launchpad: env.VITE_LAUNCHPAD ?? '', router: env.VITE_ROUTER
 
 export const config = {
   brand: 'OLABS',
+  /** Public ID of the app at dashboard.privy.io. Every domain the site runs on must be allowed there. */
+  privyAppId: 'cmy9jug77017x0gkztt2b6tle',
   /** Full link to the X (Twitter) profile. The footer link appears once this is set. */
   twitter: 'https://x.com/olabsdotfun',
   network: { name: 'X Layer', chainId: 196, rpcUrl: env.VITE_RPC_URL ?? 'https://rpc.xlayer.tech', explorer: 'https://www.oklink.com/x-layer' },

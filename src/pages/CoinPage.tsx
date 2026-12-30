@@ -1,8 +1,8 @@
 import { t } from '../lib/i18n'
-import { Check, Copy, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Change, CoinImage, ConnectButton, PairIcon } from '../components/Bits'
+import { Change, CoinImage, ConnectButton, CopyAddress, PairIcon } from '../components/Bits'
 import PriceChart from '../components/PriceChart'
 import { messageOf, useToast } from '../components/Toast'
 import { config } from '../config'
@@ -10,15 +10,6 @@ import { adapter } from '../lib/adapter'
 import { ago, amount, count, price, rate, short, usd } from '../lib/format'
 import { useAccount, useLoad, useTitle } from '../lib/hooks'
 import type { Coin, Quote, Range } from '../lib/types'
-
-function CopyAddress({ value }: { value: string }) {
-  const [done, setDone] = useState(false)
-  const toast = useToast()
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500) } catch { toast(t('Could not copy the address')) }
-  }
-  return <button type="button" className="copy" onClick={copy} aria-label={t('Copy address {0}', value)}>{short(value)}{done ? <Check size={14} /> : <Copy size={14} />}</button>
-}
 
 function TradeBox({ coin }: { coin: Coin }) {
   const account = useAccount()

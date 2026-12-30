@@ -45,3 +45,7 @@ Name: `src/config.ts`. Colours: the variables at the top of `src/styles.css`. Lo
 ## Languages
 
 The site is in English and Chinese. Text is written in English as `t('…')`, and the Chinese for each piece is in `src/lib/i18n.ts`; a missing translation fails the build. The Chinese docs, terms and privacy pages are in `src/pages/InfoZh.tsx`, so change them together with `src/pages/Info.tsx`.
+
+## Wallets
+
+Connecting goes through [Privy](https://dashboard.privy.io) (`src/privy.tsx`, app ID in `src/config.ts`): any wallet, or an email sign-in that comes with a wallet. Every domain the site runs on must be in that app's allowed domains. It loads after the page; if it cannot be reached within six seconds, the wallets in the browser are used directly (`src/lib/wallet.ts`).

@@ -1,9 +1,10 @@
 import { t } from '../lib/i18n'
+import { Check, Copy, Mail, Wallet } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getPairing } from '../config'
+import { config, getPairing } from '../config'
 import { adapter } from '../lib/adapter'
-import { count, percent, usd } from '../lib/format'
+import { count, percent, short, usd } from '../lib/format'
 import { useAccount } from '../lib/hooks'
 import { tokenIcons, tokenMarks } from '../lib/tokenIcons'
 import type { Coin } from '../lib/types'
@@ -64,6 +65,15 @@ export const CoinCard = ({ coin }: { coin: Coin }) => (
   </Link>
 )
 
+export function CopyAddress({ value }: { value: string }) {
+  const [done, setDone] = useState(false)
+  const toast = useToast()
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500) } catch { toast(t('Could not copy the address')) }
+  }
+  return <button type="button" className="copy" onClick={copy} aria-label={t('Copy address {0}', value)}>{short(value)}{done ? <Check size={14} /> : <Copy size={14} />}</button>
+}
+
 /** Opens this page inside a phone wallet's own browser, or leads to its download page. */
 const openIn = () => {
   const { href, host, pathname } = window.location
@@ -78,14 +88,22 @@ export function ConnectButton({ className = 'btn dark' }: { className?: string }
   const toast = useToast()
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
+  const [privy, setPrivy] = useState(false)
   const [options, setOptions] = useState<NonNullable<ReturnType<NonNullable<typeof adapter.wallets>>>>([])
   if (account) return null
+  const open = (how: 'wallet' | 'email') => { dialog.current?.close(); adapter.signIn!.open(how) }
   const connect = async (wallet?: string) => {
     dialog.current?.close()
     setBusy(true)
     try { await adapter.connect(wallet) } catch (e) { toast(messageOf(e)) } finally { setBusy(false) }
   }
-  const start = () => {
+  const start = async () => {
+    if (adapter.signIn) {
+      setBusy(true)
+      const ready = await adapter.signIn.ready()
+      setBusy(false)
+      if (ready) { setPrivy(true); return dialog.current?.showModal() }
+    }
     const list = adapter.wallets?.()
     if (!list || list.length === 1) return connect(list?.[0].id)
     setOptions(list)
@@ -95,10 +113,20 @@ export function ConnectButton({ className = 'btn dark' }: { className?: string }
     <>
       <button type="button" className={className} disabled={busy} onClick={start}>{t(busy ? 'Connecting…' : 'Connect wallet')}</button>
       <dialog ref={dialog} className="panel wallets" aria-label={t('Connect a wallet')} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
-        <h2>{t(options.length ? 'Choose a wallet' : 'No wallet found')}</h2>
-        {!options.length && <p className="muted">{t('Open this page in a wallet app, or install one.')}</p>}
-        {options.map((o) => <button type="button" key={o.id} className="btn outline full" onClick={() => connect(o.id)}>{o.icon && <img src={o.icon} alt="" width="22" height="22" />}{o.name}</button>)}
-        {!options.length && openIn().map((o) => <a key={o.name} className="btn outline full" href={o.url} target="_blank" rel="noopener noreferrer">{o.name}</a>)}
+        {privy ? (
+          <>
+            <h2>{t('Connect to {0}', config.brand)}</h2>
+            <button type="button" className="choice" onClick={() => open('wallet')}><Wallet size={22} aria-hidden="true" /><span><b>{t('Use a wallet')}</b><small>{t('OKX Wallet, MetaMask and more')}</small></span></button>
+            <button type="button" className="choice" onClick={() => open('email')}><Mail size={22} aria-hidden="true" /><span><b>{t('Use your email')}</b><small>{t('We’ll set up a wallet for you')}</small></span></button>
+          </>
+        ) : (
+          <>
+            <h2>{t(options.length ? 'Choose a wallet' : 'No wallet found')}</h2>
+            {!options.length && <p className="muted">{t('Open this page in a wallet app, or install one.')}</p>}
+            {options.map((o) => <button type="button" key={o.id} className="btn outline full" onClick={() => connect(o.id)}>{o.icon && <img src={o.icon} alt="" width="22" height="22" />}{o.name}</button>)}
+            {!options.length && openIn().map((o) => <a key={o.name} className="btn outline full" href={o.url} target="_blank" rel="noopener noreferrer">{o.name}</a>)}
+          </>
+        )}
         <button type="button" className="text-btn" onClick={() => dialog.current?.close()}>{t('Close')}</button>
       </dialog>
     </>

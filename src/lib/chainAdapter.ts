@@ -3,7 +3,7 @@ import { encodeAbiParameters, formatUnits, getAddress, hexToString, isAddressEqu
 import { config, pairings, type Pairing } from '../config'
 import { launchpadAbi, quoterAbi, routerAbi, stateAbi, tokenAbi } from './abi'
 import type { Coin, Holder, LaunchInput, LaunchpadAdapter, PricePoint, Quote, Trade } from './types'
-import { connect, disconnect, explain, getAccount, onWalletChange, publicClient as client, signer, wallets } from './wallet'
+import { connect, disconnect, explain, getAccount, onWalletChange, publicClient as client, signer, signIn, wallets } from './wallet'
 
 const pad = config.contracts.launchpad as Address
 const router = config.contracts.router as Address
@@ -289,6 +289,7 @@ export const chainAdapter: LaunchpadAdapter = {
   wallets,
   connect: attempt(connect),
   disconnect,
+  signIn,
 
   async stats() {
     const list = await visible()
