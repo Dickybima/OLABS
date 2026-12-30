@@ -12,7 +12,7 @@ const zh = {
   'Launch, trade, earn': '发行、交易、赚取', 'Last updated {0}': '最后更新：{0}', 'Page not found': '页面不存在', 'Back to coins': '返回代币列表',
   'Connect a wallet': '连接钱包', 'Choose a wallet': '选择钱包', 'No wallet found': '未找到钱包', 'Open this page in a wallet app, or install one.': '请在钱包应用中打开本页面，或安装一个钱包。', 'Close': '关闭',
   // Home
-  'Launch your idea,': '发行你的创意，', 'create a market.': '创造一个市场。', 'Just launched': '最新发行', '{0} ago': '{0}前', 'Volume': '交易量', 'Creator earnings': '创作者收入', 'Tokens launched': '已发行代币', 'Trades': '交易数',
+  'Where bold ideas become live markets.': '让大胆创意，\n成为真实市场。', 'Create your coin, pair it with OKB, Bitcoin or stocks like NVIDIA, and get paid each time someone trades it.': '创建你的代币，与 OKB、比特币或英伟达等股票配对，每当有人交易，你都能获得收入。', 'How it works': '了解运作方式', 'Just launched': '最新发行', '{0} ago': '{0}前', 'Volume': '交易量', 'Creator earnings': '创作者收入', 'Tokens launched': '已发行代币', 'Trades': '交易数',
   'Coins': '代币', 'Trending': '热门', 'Top': '市值榜', 'New': '最新', 'All pairs': '全部交易对', 'Crypto': '加密货币', 'Stocks': '股票', 'Unable to load coins.': '无法加载代币。', 'Try again': '重试',
   'No coins with these pairs yet.': '暂无使用此类交易对的代币。', 'No coins yet. Be the first.': '还没有代币，来发行第一个吧。', 'Launch one': '立即发行', 'Market cap': '市值', '24h volume': '24小时交易量', 'Holders': '持有人',
   '{0}s': '{0}秒', '{0}m': '{0}分钟', '{0}h': '{0}小时', '{0}d': '{0}天',

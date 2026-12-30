@@ -31,7 +31,11 @@ export default function Home() {
   return (
     <main className="wrap">
       <section className="hero">
-        <div><h1>{t('Launch your idea,')}<br />{t('create a market.')}</h1><Link className="btn large" to="/create">{t('Launch')}</Link></div>
+        <div>
+          <h1>{t('Where bold ideas become live markets.')}</h1>
+          <p>{t('Create your coin, pair it with OKB, Bitcoin or stocks like NVIDIA, and get paid each time someone trades it.')}</p>
+          <div className="hero-actions"><Link className="btn large" to="/create">{t('Launch')}</Link><Link className="btn outline large" to="/docs">{t('How it works')}</Link></div>
+        </div>
         <LogoObject spin className="hero-logo" />
       </section>
       {(!coins.data || newest.length > 0) && <section className="latest" aria-labelledby="latest">
