@@ -43,7 +43,7 @@ export const config = {
   maxOpeningBuyPercent: 10,
   /** A trade is cancelled if it would return this much less than quoted. */
   slippagePercent: 3,
-  vestingLabel: '1 year',
+  vestingLabel: '1 year' as const,
   maxImageMb: 5,
 }
 

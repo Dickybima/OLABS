@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { config, getPairing, pairings } from '../config'
 import type { Coin, Holder, LaunchInput, LaunchpadAdapter, Portfolio, PricePoint, Quote, Trade } from './types'
 
@@ -37,7 +38,7 @@ const names: [string, string, string][] = [
   ['Moss Radio', 'MOSS', 'A pirate station run by plants. Broadcasting damp frequencies since Tuesday.'],
   ['Paper Tiger', 'TIGER', 'Folded once, feared forever.'],
   ['Night Bakery', 'CRUMB', 'Fresh bread at 3am for people who are still awake.'],
-  ['Kopi Tubruk', 'KOPI', 'Strong coffee, grounds included. No filter.'],
+  ['Black Coffee', 'BREW', 'Strong coffee, grounds included. No filter.'],
   ['Slow Boat', 'SLOWB', 'We will get there when we get there.'],
   ['Tiny Orchestra', 'TUTTI', 'Forty musicians in a matchbox.'],
   ['Garden Robot', 'WEEDR', 'An agent that waters things it was not asked to water.'],
@@ -153,7 +154,7 @@ function sampleTrades(c: Base): Trade[] {
 }
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
-const requireAccount = () => { if (!state.connected) throw new Error('Connect a wallet first') }
+const requireAccount = () => { if (!state.connected) throw new Error(t('Connect a wallet first')) }
 /** Fraction of supply an opening buy receives from an untouched pool. */
 function openingShare(usd: number, extraFeePercent: number) {
   const net = usd * (1 - feeOf(config.creatorFeePercent + extraFeePercent))
@@ -216,8 +217,8 @@ export const demoAdapter: LaunchpadAdapter = {
     const c = find(address)
     const paid = state.assets[c.pairing] ?? 0
     const held = state.held[c.address] ?? 0
-    if (!(amount > 0) || !Number.isFinite(amount)) throw new Error('Enter an amount')
-    if (amount > (side === 'buy' ? paid : held)) throw new Error(`Not enough ${side === 'buy' ? c.pairing : c.symbol}`)
+    if (!(amount > 0) || !Number.isFinite(amount)) throw new Error(t('Enter an amount'))
+    if (amount > (side === 'buy' ? paid : held)) throw new Error(t('Not enough {0}', side === 'buy' ? c.pairing : c.symbol))
     const q = price(c, side, amount)
     const trade = { id: newId(), coin: c.address, side, trader: ME, usd: q.usd, tokens: side === 'buy' ? q.out : amount, time: Date.now(), multiplier: q.multiplier }
     const earned = c.feeRecipient === ME && !c.buybackVest ? (q.usd * c.creatorFeePercent) / 100 : 0
@@ -235,15 +236,15 @@ export const demoAdapter: LaunchpadAdapter = {
     requireAccount()
     await wait(900)
     const { openingBuy, extraFeePercent, ...rest } = input
-    if (!(extraFeePercent >= 0 && extraFeePercent <= config.maxExtraFeePercent)) throw new Error('Extra fee is out of range')
-    if (!(openingBuy >= 0)) throw new Error('Enter a valid opening buy')
+    if (!(extraFeePercent >= 0 && extraFeePercent <= config.maxExtraFeePercent)) throw new Error(t('Extra fee is out of range'))
+    if (!(openingBuy >= 0)) throw new Error(t('Enter a valid opening buy'))
     const usd = openingBuy * getPairing(input.pairing).demoUsd
     const share = openingShare(usd, extraFeePercent)
-    if (share * 100 > config.maxOpeningBuyPercent) throw new Error(`The opening buy can take at most ${config.maxOpeningBuyPercent}% of supply`)
+    if (share * 100 > config.maxOpeningBuyPercent) throw new Error(t('The opening buy can take at most {0}% of supply', config.maxOpeningBuyPercent))
     const assets = { ...state.assets }
     for (const [symbol, cost] of [[config.launchFee.symbol, config.launchFee.amount], [input.pairing, openingBuy]] as const) {
       const left = (assets[symbol] ?? 0) - cost
-      if (left < 0) throw new Error(`Not enough ${symbol}`)
+      if (left < 0) throw new Error(t('Not enough {0}', symbol))
       assets[symbol] = left
     }
     const now = Date.now()

@@ -33,7 +33,7 @@ export interface Trade {
 
 export interface PricePoint { time: number; price: number }
 export type Range = '1H' | '24H' | '7D' | 'All'
-export interface Holder { address: string; label?: string; percent: number }
+export interface Holder { address: string; label?: 'You' | 'Liquidity pool' | 'Fees and vesting'; percent: number }
 export interface Stats { volume: number; earnings: number; launched: number; trades: number }
 export interface Quote { out: number; feePaid: number; priceImpact: number }
 

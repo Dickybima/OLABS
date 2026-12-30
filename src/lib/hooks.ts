@@ -1,3 +1,4 @@
+import { getLang, t } from './i18n'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { config } from '../config'
 import { adapter } from './adapter'
@@ -17,7 +18,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string): Result<T> {
     let active = true
     latest.current().then(
       (data) => active && setState({ key, data }),
-      (e: unknown) => active && setState({ key, error: e instanceof Error ? e.message : 'Something went wrong' }),
+      (e: unknown) => active && setState({ key, error: e instanceof Error ? e.message : t('Something went wrong') }),
     )
     return () => { active = false }
   }, [key, version])
@@ -26,5 +27,6 @@ export function useLoad<T>(load: () => Promise<T>, key: string): Result<T> {
 }
 
 export function useTitle(title?: string) {
-  useEffect(() => { document.title = title ? `${title} – ${config.brand}` : `${config.brand} – Launch, trade, earn` }, [title])
+  const lang = getLang()
+  useEffect(() => { document.title = title ? `${title} – ${config.brand}` : `${config.brand} – ${t('Launch, trade, earn')}` }, [title, lang])
 }

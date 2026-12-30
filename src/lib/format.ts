@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
 export const usd = (n: number) => (n > 0 && n < 0.01 ? '<$0.01' : '$' + (n >= 1000 ? compact.format(n) : n.toFixed(2)))
 export const count = (n: number) => compact.format(n)
@@ -22,8 +24,8 @@ export const rate = (n: number) => `${Number(n.toFixed(2))}%`
 export const short = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a)
 export function ago(time: number) {
   const s = Math.max(0, (Date.now() - time) / 1000)
-  if (s < 60) return `${Math.floor(s)}s`
-  if (s < 3600) return `${Math.floor(s / 60)}m`
-  if (s < 86400) return `${Math.floor(s / 3600)}h`
-  return `${Math.floor(s / 86400)}d`
+  if (s < 60) return t('{0}s', Math.floor(s))
+  if (s < 3600) return t('{0}m', Math.floor(s / 60))
+  if (s < 86400) return t('{0}h', Math.floor(s / 3600))
+  return t('{0}d', Math.floor(s / 86400))
 }

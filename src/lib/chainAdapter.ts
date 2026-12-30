@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { encodeAbiParameters, formatUnits, getAddress, hexToString, isAddressEqual, keccak256, maxUint256, parseEventLogs, parseUnits, stringToHex, toHex, zeroAddress, type Address, type Hex } from 'viem'
 import { config, pairings, type Pairing } from '../config'
 import { launchpadAbi, quoterAbi, routerAbi, stateAbi, tokenAbi } from './abi'
@@ -39,7 +40,7 @@ function getRates() {
     const value = (async () => {
       const stocks = pairings.filter((p) => p.poolAddress)
       const [quotes, perShare] = await Promise.all([
-        fetch('/api/prices').then((r) => { if (!r.ok) throw new Error('Prices are unavailable'); return r.json() as Promise<Record<string, number>> }),
+        fetch('/api/prices').then((r) => { if (!r.ok) throw new Error(t('Prices are unavailable')); return r.json() as Promise<Record<string, number>> }),
         client.multicall({ allowFailure: false, contracts: stocks.map((p) => ({ address: poolToken(p), abi: tokenAbi, functionName: 'convertToAssets', args: [10n ** 18n] }) as const) }),
       ])
       const shares = Object.fromEntries(stocks.map((p, i) => [p.symbol, perShare[i]]))
@@ -55,7 +56,7 @@ function getRates() {
 /** Whole pool tokens per whole coin, from a tick of raw pair units per raw coin unit. */
 const tickPrice = (tick: number, p: Pairing) => 1.0001 ** tick * 10 ** (18 - p.decimals)
 const startTick = (p: Pairing, usd: number) => {
-  if (!(usd > 0)) throw new Error(`No price for ${p.symbol} right now. Try again later or pick another pair.`)
+  if (!(usd > 0)) throw new Error(t('No price for {0} right now. Try again later or pick another pair.', p.symbol))
   return Math.round(Math.log((config.startingMarketCapUsd / SUPPLY / usd) * 10 ** (p.decimals - 18)) / Math.log(1.0001) / SPACING) * SPACING
 }
 
@@ -235,28 +236,28 @@ async function claimable(me: Address) {
 type Say = (status: string) => void
 const quiet: Say = () => {}
 async function confirmed(hash: Hex, say: Say) {
-  say(`Waiting for ${config.network.name}…`)
+  say(t('Waiting for {0}…', config.network.name))
   const receipt = await client.waitForTransactionReceipt({ hash, timeout: 120_000 })
-  if (receipt.status !== 'success') throw new Error('The transaction failed. Nothing was traded.')
+  if (receipt.status !== 'success') throw new Error(t('The transaction failed. Nothing was traded.'))
   return receipt
 }
 async function allow(token: Address, spender: Address, amount: bigint, symbol: string, say: Say) {
   const wallet = await signer()
   const owner = wallet.account.address
   if (await client.readContract({ address: token, abi: tokenAbi, functionName: 'allowance', args: [owner, spender] }) >= amount) return
-  say(`Approve ${symbol} in your wallet…`)
+  say(t('Approve {0} in your wallet…', symbol))
   await confirmed(await wallet.writeContract({ address: token, abi: tokenAbi, functionName: 'approve', args: [spender, amount] }), say)
 }
 const balanceOf = (token: Address, who: Address) => (token === zeroAddress ? client.getBalance({ address: who }) : client.readContract({ address: token, abi: tokenAbi, functionName: 'balanceOf', args: [who] }))
 /** Exact units for a typed amount. "Max" is rounded for display, so near the balance means all of it. */
 async function spendable(n: number, decimals: number, token: Address, who: Address, symbol: string, extra = 0n) {
-  if (!(n > 0) || !Number.isFinite(n)) throw new Error('Enter an amount')
+  if (!(n > 0) || !Number.isFinite(n)) throw new Error(t('Enter an amount'))
   const wanted = units(n, decimals)
   const balance = await balanceOf(token, who)
   const most = token === zeroAddress ? balance - extra - GAS_RESERVE : balance
   if (wanted <= most) return (most - wanted) * 1_000_000_000n < most ? most : wanted
   if (most > 0n && n <= num(balance, decimals) * (1 + 1e-9) && (token === zeroAddress ? n >= num(balance, decimals) * 0.999999 : true)) return most
-  throw new Error(token === zeroAddress ? 'Not enough OKB for the amount plus network fees' : `Not enough ${symbol}`)
+  throw new Error(token === zeroAddress ? t('Not enough OKB for the amount plus network fees') : t('Not enough {0}', symbol))
 }
 const attempt = <A extends unknown[], T>(fn: (...args: A) => Promise<T>) => async (...args: A): Promise<T> => {
   try { return await fn(...args) } catch (e) { throw explain(e) }
@@ -385,7 +386,7 @@ export const chainAdapter: LaunchpadAdapter = {
       account: me, address: router, abi: routerAbi, functionName: side, args: [e.launch.coin, value, minOut, await deadline()],
       ...(token === zeroAddress ? { value } : {}),
     } as Parameters<typeof client.simulateContract>[0])
-    say('Confirm in your wallet…')
+    say(t('Confirm in your wallet…'))
     const receipt = await confirmed(await wallet.writeContract(request as Parameters<typeof wallet.writeContract>[0]), say)
     changed()
     // The trade as it was recorded, not as it was quoted.
@@ -404,12 +405,12 @@ export const chainAdapter: LaunchpadAdapter = {
     if (input.openingBuy > 0) {
       openingBuy = await spendable(input.openingBuy, p.decimals, p.address as Address, me, p.symbol, fee)
       coins = openingCoins(p, usd[p.symbol], inPool(p, num(openingBuy, p.decimals), shares), input.extraFeePercent)
-      if ((coins / SUPPLY) * 100 > config.maxOpeningBuyPercent) throw new Error(`The opening buy can take at most ${config.maxOpeningBuyPercent}% of supply`)
+      if ((coins / SUPPLY) * 100 > config.maxOpeningBuyPercent) throw new Error(t('The opening buy can take at most {0}% of supply', config.maxOpeningBuyPercent))
       if (!native(p)) await allow(p.address as Address, pad, openingBuy, p.symbol, say)
     }
     const meta: Meta = { d: input.description || undefined, i: input.image, w: input.links.website, x: input.links.x, t: input.links.telegram }
     const metadata = stringToHex(JSON.stringify(meta))
-    if (metadata.length / 2 > 20_000) throw new Error('The image and text are too large to store. Use a simpler image.')
+    if (metadata.length / 2 > 20_000) throw new Error(t('The image and text are too large to store. Use a simpler image.'))
     const { request } = await client.simulateContract({
       ...launchpad, account: me, functionName: 'launch', value: fee + (native(p) ? openingBuy : 0n),
       args: [{
@@ -418,7 +419,7 @@ export const chainAdapter: LaunchpadAdapter = {
         salt: toHex(crypto.getRandomValues(new Uint8Array(32))), deadline: await deadline(),
       }],
     })
-    say('Confirm in your wallet…')
+    say(t('Confirm in your wallet…'))
     const receipt = await confirmed(await wallet.writeContract(request), say)
     const [event] = parseEventLogs({ abi: launchpadAbi, eventName: 'Launched', logs: receipt.logs })
     changed()
@@ -427,9 +428,9 @@ export const chainAdapter: LaunchpadAdapter = {
   claim: attempt(async (say = quiet) => {
     const wallet = await signer()
     const due = await claimable(wallet.account.address)
-    if (!due.tokens.length) throw new Error('Nothing to claim yet')
+    if (!due.tokens.length) throw new Error(t('Nothing to claim yet'))
     const { request } = await client.simulateContract({ ...launchpad, account: wallet.account, functionName: 'claim', args: [due.coins, due.tokens, true] })
-    say('Confirm in your wallet…')
+    say(t('Confirm in your wallet…'))
     await confirmed(await wallet.writeContract(request), say)
     changed()
     return due.usd
@@ -460,14 +461,14 @@ export const chainAdapter: LaunchpadAdapter = {
     const [[pending], pot] = await Promise.all([uncollected([e]), client.readContract({ ...at, functionName: 'buybackPot' })])
     const expected = await poolQuote(e, true, pot + pending.pair - platformCut(pending.pair, e))
     const { request } = await client.simulateContract({ ...launchpad, account: wallet.account, functionName: 'buyback', args: [e.launch.coin, less(expected, config.slippagePercent)] })
-    say('Confirm in your wallet…')
+    say(t('Confirm in your wallet…'))
     await confirmed(await wallet.writeContract(request), say)
     changed()
   }),
   release: attempt(async (address, ids, say = quiet) => {
     const wallet = await signer()
     const { request } = await client.simulateContract({ ...launchpad, account: wallet.account, functionName: 'release', args: [getAddress(address), ids.map(BigInt)] })
-    say('Confirm in your wallet…')
+    say(t('Confirm in your wallet…'))
     await confirmed(await wallet.writeContract(request), say)
     changed()
   }),

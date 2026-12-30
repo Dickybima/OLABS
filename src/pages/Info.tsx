@@ -1,20 +1,14 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { config, explorerUrl } from '../config'
 import { rate, usd } from '../lib/format'
-import { useTitle } from '../lib/hooks'
+import { getLang } from '../lib/i18n'
+import { Out, Page } from './InfoPage'
+import { DocsZh, PrivacyZh, TermsZh } from './InfoZh'
 
 const { brand, network } = config
 const minFee = config.creatorFeePercent + config.platformFeePercent
-const updated = '30 December 2026'
 
-const Page = ({ title, dated, children }: { title: string; dated?: boolean; children: ReactNode }) => {
-  useTitle(title)
-  return <main className="wrap page info"><h1>{title}</h1>{dated && <p className="muted">Last updated {updated}</p>}{children}</main>
-}
-const Out = ({ href, children }: { href: string; children: ReactNode }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
-
-export const Docs = () => (
+const DocsEn = () => (
   <Page title="Docs">
     <p>{brand} lets anyone launch a coin on {network.name} and earn from every trade.{config.demo && ' This is a preview: coins, balances and trades are simulated.'}</p>
     <h2>Launching a coin</h2>
@@ -48,7 +42,7 @@ export const Docs = () => (
   </Page>
 )
 
-export const Terms = () => (
+const TermsEn = () => (
   <Page title="Terms of service" dated>
     <p>By using {brand} you agree to these terms. If you do not agree, do not use the site.</p>
     <h2>What {brand} is</h2>
@@ -81,13 +75,13 @@ export const Terms = () => (
   </Page>
 )
 
-export const Privacy = () => (
+const PrivacyEn = () => (
   <Page title="Privacy policy" dated>
     <p>{brand} has no user accounts and does not ask for your name, email or phone number.</p>
     <h2>What is public</h2>
     <p>Launches and trades are recorded on {network.name}: your wallet address, amounts and times, and any image, text and links you add to a coin. Anyone can see them, and nobody can delete them, including {brand}. Do not put personal information in a coin.</p>
     <h2>What stays in your browser</h2>
-    <p>The site saves your light or dark theme and which wallet you last used{config.demo && ', along with your simulated coins and trades'}. Clear the site’s data in your browser to remove this. {brand} does not use advertising or analytics cookies.</p>
+    <p>The site saves your language, your light or dark theme and which wallet you last used{config.demo && ', along with your simulated coins and trades'}. Clear the site’s data in your browser to remove this. {brand} does not use advertising or analytics cookies.</p>
     <h2>Who else receives data</h2>
     <ul>
       <li>Vercel hosts the site and handles technical data such as your IP address.</li>
@@ -99,3 +93,7 @@ export const Privacy = () => (
     <p>This policy may change. The date above shows the latest version.</p>
   </Page>
 )
+
+export const Docs = () => (getLang() === 'zh' ? <DocsZh /> : <DocsEn />)
+export const Terms = () => (getLang() === 'zh' ? <TermsZh /> : <TermsEn />)
+export const Privacy = () => (getLang() === 'zh' ? <PrivacyZh /> : <PrivacyEn />)

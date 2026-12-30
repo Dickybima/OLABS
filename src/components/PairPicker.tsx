@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { getPairing, pairings, type PairingGroup } from '../config'
@@ -12,7 +13,7 @@ export default function PairPicker({ value, onChange }: { value: string; onChang
   const box = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const q = find.trim().toLowerCase()
-  const shown = pairings.filter((p) => `${p.symbol} ${p.name} ${p.group}`.toLowerCase().includes(q))
+  const shown = pairings.filter((p) => `${p.symbol} ${p.name} ${p.group} ${t(p.group)}`.toLowerCase().includes(q))
   const current = getPairing(value)
 
   useEffect(() => {
@@ -44,15 +45,15 @@ export default function PairPicker({ value, onChange }: { value: string; onChang
       {open && (
         <div className="picker-menu">
           <div className="input-icon"><Search size={16} aria-hidden="true" />
-            <input autoFocus role="combobox" aria-expanded="true" aria-controls="pair-list" aria-activedescendant={shown.length ? `pair-${active}` : undefined} aria-label="Search trading pairs" autoComplete="off"
-              placeholder="Search name or ticker" value={find} onChange={(e) => { setFind(e.target.value); setActive(0) }} onKeyDown={key} />
+            <input autoFocus role="combobox" aria-expanded="true" aria-controls="pair-list" aria-activedescendant={shown.length ? `pair-${active}` : undefined} aria-label={t('Search trading pairs')} autoComplete="off"
+              placeholder={t('Search name or ticker')} value={find} onChange={(e) => { setFind(e.target.value); setActive(0) }} onKeyDown={key} />
           </div>
-          <div className="picker-list" role="listbox" id="pair-list" aria-label="Trading pairs">
+          <div className="picker-list" role="listbox" id="pair-list" aria-label={t('Trading pairs')}>
             {groups.map((g) => {
               const items = shown.filter((p) => p.group === g)
               return items.length > 0 && (
-                <div role="group" aria-label={g} key={g}>
-                  <div className="picker-group" aria-hidden="true">{g}</div>
+                <div role="group" aria-label={t(g)} key={g}>
+                  <div className="picker-group" aria-hidden="true">{t(g)}</div>
                   {items.map((p) => {
                     const i = shown.indexOf(p)
                     return (
@@ -64,7 +65,7 @@ export default function PairPicker({ value, onChange }: { value: string; onChang
                 </div>
               )
             })}
-            {!shown.length && <p className="muted">No pairs match “{find.trim()}”.</p>}
+            {!shown.length && <p className="muted">{t('No pairs match “{0}”.', find.trim())}</p>}
           </div>
         </div>
       )}

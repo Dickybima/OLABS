@@ -1,3 +1,4 @@
+import { locale, t } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { config } from '../config'
 import { price as money } from '../lib/format'
@@ -24,7 +25,7 @@ export default function PriceChart({ points }: { points: PricePoint[] }) {
   const y = (p: number) => TOP + (1 - (p - low) / (high - low)) * (H - TOP - BOTTOM)
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.price).toFixed(1)}`).join('')
   const span = points[points.length - 1].time - points[0].time
-  const label = (t: number, full = false) => new Date(t).toLocaleString('en-US',
+  const label = (time: number, full = false) => new Date(time).toLocaleString(locale(),
     full ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
       : span <= 86_400_000 * 1.01 ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric' })
   const last = points.length - 1
@@ -40,7 +41,7 @@ export default function PriceChart({ points }: { points: PricePoint[] }) {
   const shown = at === null ? null : points[at]
 
   return (
-    <div className="chart" ref={box} tabIndex={0} role="group" aria-label={`${config.demo ? 'Simulated price' : 'Price'} chart, from ${money(prices[0])} to ${money(prices[last])}. Use the arrow keys to read values.`}
+    <div className="chart" ref={box} tabIndex={0} role="group" aria-label={t('Price chart, from {0} to {1}. Use the arrow keys to read values.', money(prices[0]), money(prices[last]))}
       onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)} onKeyDown={key}>
       <svg width={width} height={H} aria-hidden="true">
         {[0.1, 0.5, 0.9].map((f) => {
@@ -51,10 +52,10 @@ export default function PriceChart({ points }: { points: PricePoint[] }) {
         <path d={line} className="line" />
         <text x="0" y={H - 6}>{label(points[0].time)}</text>
         <text x={plot / 2} y={H - 6} textAnchor="middle">{label(points[Math.floor(last / 2)].time)}</text>
-        <text x={plot} y={H - 6} textAnchor="end">Now</text>
+        <text x={plot} y={H - 6} textAnchor="end">{t('Now')}</text>
         {at !== null && shown && <><line x1={x(at)} x2={x(at)} y1={TOP} y2={H - BOTTOM} className="cross" /><circle cx={x(at)} cy={y(shown.price)} r="5" className="dot" /></>}
       </svg>
-      {config.demo && <span className="chart-note">Simulated</span>}
+      {config.demo && <span className="chart-note">{t('Simulated')}</span>}
       {at !== null && shown && (
         <div className="tip" role="status" style={{ left: Math.max(0, Math.min(width - 150, x(at) + (x(at) > plot / 2 ? -158 : 12))) }}>
           <b>{money(shown.price)}</b><span className="muted">{label(shown.time, true)}</span>

@@ -1,3 +1,4 @@
+import { t, useLang } from './lib/i18n'
 import { lazy, Suspense, useEffect } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Footer, Header, Ticker } from './components/Layout'
@@ -13,12 +14,13 @@ import Profile from './pages/Profile'
 const Deploy = lazy(() => import('./pages/Deploy'))
 
 function NotFound() {
-  useTitle('Page not found')
-  return <main className="wrap empty tall"><h1>Page not found</h1><Link className="btn" to="/">Back to coins</Link></main>
+  useTitle(t('Page not found'))
+  return <main className="wrap empty tall"><h1>{t('Page not found')}</h1><Link className="btn" to="/">{t('Back to coins')}</Link></main>
 }
 
 export default function App() {
   const { pathname } = useLocation()
+  useLang()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <ToastProvider>

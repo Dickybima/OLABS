@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getPairing } from '../config'
@@ -46,7 +47,7 @@ export function PairIcon({ symbol }: { symbol: string }) {
 }
 
 export const Change = ({ value }: { value: number | null }) =>
-  value === null ? <span className="muted">New</span> : <span className={value >= 0 ? 'up' : 'down'}>{percent(value)}</span>
+  value === null ? <span className="muted">{t('New')}</span> : <span className={value >= 0 ? 'up' : 'down'}>{percent(value)}</span>
 
 export const CoinCard = ({ coin }: { coin: Coin }) => (
   <Link className="coin-card" to={`/coin/${coin.address}`}>
@@ -55,9 +56,9 @@ export const CoinCard = ({ coin }: { coin: Coin }) => (
       <div className="row"><strong className="clip">{coin.name}</strong><Change value={coin.change24h} /></div>
       <span className="muted under"><span className="clip">${coin.symbol}</span><span className="pair-tag"><PairIcon symbol={coin.pairing} />{coin.pairing}</span></span>
       <dl className="mini">
-        <div><dt>Market cap</dt><dd>{usd(coin.marketCapUsd)}</dd></div>
-        <div><dt>24h volume</dt><dd>{usd(coin.volume24hUsd)}</dd></div>
-        <div><dt>Holders</dt><dd>{count(coin.holders)}</dd></div>
+        <div><dt>{t('Market cap')}</dt><dd>{usd(coin.marketCapUsd)}</dd></div>
+        <div><dt>{t('24h volume')}</dt><dd>{usd(coin.volume24hUsd)}</dd></div>
+        <div><dt>{t('Holders')}</dt><dd>{count(coin.holders)}</dd></div>
       </dl>
     </div>
   </Link>
@@ -92,13 +93,13 @@ export function ConnectButton({ className = 'btn dark' }: { className?: string }
   }
   return (
     <>
-      <button type="button" className={className} disabled={busy} onClick={start}>{busy ? 'Connecting…' : 'Connect wallet'}</button>
-      <dialog ref={dialog} className="panel wallets" aria-label="Connect a wallet" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
-        <h2>{options.length ? 'Choose a wallet' : 'No wallet found'}</h2>
-        {!options.length && <p className="muted">Open this page in a wallet app, or install one.</p>}
+      <button type="button" className={className} disabled={busy} onClick={start}>{t(busy ? 'Connecting…' : 'Connect wallet')}</button>
+      <dialog ref={dialog} className="panel wallets" aria-label={t('Connect a wallet')} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+        <h2>{t(options.length ? 'Choose a wallet' : 'No wallet found')}</h2>
+        {!options.length && <p className="muted">{t('Open this page in a wallet app, or install one.')}</p>}
         {options.map((o) => <button type="button" key={o.id} className="btn outline full" onClick={() => connect(o.id)}>{o.icon && <img src={o.icon} alt="" width="22" height="22" />}{o.name}</button>)}
         {!options.length && openIn().map((o) => <a key={o.name} className="btn outline full" href={o.url} target="_blank" rel="noopener noreferrer">{o.name}</a>)}
-        <button type="button" className="text-btn" onClick={() => dialog.current?.close()}>Close</button>
+        <button type="button" className="text-btn" onClick={() => dialog.current?.close()}>{t('Close')}</button>
       </dialog>
     </>
   )

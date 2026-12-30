@@ -1,8 +1,9 @@
+import { t } from '../lib/i18n'
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 
 const Context = createContext<(message: string) => void>(() => {})
 export const useToast = () => useContext(Context)
-export const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong')
+export const messageOf = (e: unknown) => (e instanceof Error ? e.message : t('Something went wrong'))
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('')

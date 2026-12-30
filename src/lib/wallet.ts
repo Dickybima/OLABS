@@ -1,3 +1,4 @@
+import { t, type Text } from './i18n'
 import { createPublicClient, createWalletClient, custom, defineChain, http, numberToHex, type Address, type EIP1193Provider } from 'viem'
 import { config } from '../config'
 
@@ -42,7 +43,7 @@ window.dispatchEvent(new Event('eip6963:requestProvider'))
 
 const legacy = (): (WalletOption & { provider: EIP1193Provider }) | null => {
   const w = window as unknown as { okxwallet?: EIP1193Provider; ethereum?: EIP1193Provider }
-  return w.okxwallet ? { id: 'legacy', name: 'OKX Wallet', provider: w.okxwallet } : w.ethereum ? { id: 'legacy', name: 'Browser wallet', provider: w.ethereum } : null
+  return w.okxwallet ? { id: 'legacy', name: 'OKX Wallet', provider: w.okxwallet } : w.ethereum ? { id: 'legacy', name: t('Browser wallet'), provider: w.ethereum } : null
 }
 const options = () => { const old = legacy(); return found.size ? [...found.values()] : old ? [old] : [] }
 async function restore(id: string) {
@@ -57,9 +58,9 @@ export const getAccount = () => account
 
 export async function connect(id?: string) {
   const option = options().find((o) => o.id === id) ?? options()[0]
-  if (!option) throw new Error('No wallet found. Install OKX Wallet or MetaMask.')
+  if (!option) throw new Error(t('No wallet found. Install OKX Wallet or MetaMask.'))
   const list = await option.provider.request({ method: 'eth_requestAccounts' })
-  if (!list[0]) throw new Error('The wallet did not share an account')
+  if (!list[0]) throw new Error(t('The wallet did not share an account'))
   use(option.provider, list[0])
   remember(option.id)
   await toNetwork(option.provider)
@@ -81,16 +82,16 @@ async function toNetwork(provider: EIP1193Provider) {
     if ((e as { code?: number }).code === 4001) throw e
     await provider.request({ method: 'wallet_addEthereumChain', params: [{ chainId, chainName: network.name, nativeCurrency: chain.nativeCurrency, rpcUrls: [network.rpcUrl], blockExplorerUrls: [network.explorer] }] })
   }
-  if (Number(await provider.request({ method: 'eth_chainId' })) !== network.chainId) throw new Error(`Switch your wallet to ${network.name} first`)
+  if (Number(await provider.request({ method: 'eth_chainId' })) !== network.chainId) throw new Error(t('Switch your wallet to {0} first', network.name))
 }
 
 export async function signer() {
-  if (!active || !account) throw new Error('Connect a wallet first')
+  if (!active || !account) throw new Error(t('Connect a wallet first'))
   await toNetwork(active)
   return createWalletClient({ account, chain, transport: custom(active) })
 }
 
-const reasons: Record<string, string> = {
+const reasons: Record<string, Text> = {
   TooLittleOut: 'The price moved too much. Try again.',
   Expired: 'That took too long. Try again.',
   Paused: 'New launches are paused.',
@@ -103,11 +104,11 @@ export function explain(e: unknown): Error {
   const text = `${(e as { message?: string })?.message ?? e}`
   let cause = e as { code?: number; name?: string; cause?: unknown; data?: { errorName?: string } } | undefined
   for (; cause; cause = cause.cause as typeof cause) {
-    if (cause.code === 4001 || cause.name === 'UserRejectedRequestError') return new Error('Cancelled in your wallet')
+    if (cause.code === 4001 || cause.name === 'UserRejectedRequestError') return new Error(t('Cancelled in your wallet'))
     const name = cause.data?.errorName
-    if (name && reasons[name]) return new Error(reasons[name])
+    if (name && reasons[name]) return new Error(t(reasons[name]))
   }
-  if (/insufficient funds|exceeds the balance|OutOfFund/i.test(text)) return new Error('Not enough OKB for the amount plus network fees')
-  if (/HTTP request failed|fetch failed|timed out|rate limit/i.test(text)) return new Error(`Could not reach ${network.name}. Try again.`)
+  if (/insufficient funds|exceeds the balance|OutOfFund/i.test(text)) return new Error(t('Not enough OKB for the amount plus network fees'))
+  if (/HTTP request failed|fetch failed|timed out|rate limit/i.test(text)) return new Error(t('Could not reach {0}. Try again.', network.name))
   return new Error((e as { shortMessage?: string })?.shortMessage ?? text)
 }

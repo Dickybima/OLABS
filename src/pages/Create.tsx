@@ -1,3 +1,4 @@
+import { getLang, t } from '../lib/i18n'
 import { ChevronDown, ImagePlus, Image as ImageIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -14,9 +15,9 @@ const types = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 /** Images are stored on the blockchain with the coin, so they are shrunk to about 11KB. Animated files keep their first frame. */
 const MAX_IMAGE = 15_000
 async function readImage(file: File): Promise<string> {
-  if (!types.includes(file.type)) throw new Error('Use a PNG, JPG, GIF or WebP image')
-  if (file.size > config.maxImageMb * 1024 * 1024) throw new Error(`Image must be under ${config.maxImageMb}MB`)
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error('That image could not be read') })
+  if (!types.includes(file.type)) throw new Error(t('Use a PNG, JPG, GIF or WebP image'))
+  if (file.size > config.maxImageMb * 1024 * 1024) throw new Error(t('Image must be under {0}MB', config.maxImageMb))
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(t('That image could not be read')) })
   const side = Math.min(bitmap.width, bitmap.height), size = Math.min(256, side)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
@@ -32,7 +33,7 @@ async function readImage(file: File): Promise<string> {
       if (url) return url
     }
   }
-  throw new Error('That image is too detailed. Try a simpler one.')
+  throw new Error(t('That image is too detailed. Try a simpler one.'))
 }
 const isUrl = (v: string) => { try { return v.length <= 500 && new URL(v).protocol === 'https:' } catch { return false } }
 
@@ -45,7 +46,7 @@ const decimal = (text: string) => { const v = text.replace(',', '.'); return /^\
 const baseFee = config.creatorFeePercent + config.platformFeePercent
 
 export default function Create() {
-  useTitle('Launch your coin')
+  useTitle(t('Launch your coin'))
   const account = useAccount()
   const navigate = useNavigate()
   const toast = useToast()
@@ -84,13 +85,13 @@ export default function Create() {
     e.preventDefault()
     if (!account || busy) return
     const bad: Record<string, string> = {}
-    if (!image) bad.image = imageUrl ? 'Enter a full https:// image link' : 'Add an image for your coin'
-    if (!name.trim()) bad.name = 'Give your coin a name'
-    if (!/^[A-Z0-9]{2,10}$/.test(symbol)) bad.symbol = 'Use 2 to 10 letters or numbers'
-    for (const [k, v] of Object.entries(links)) if (v.trim() && !isUrl(v.trim())) bad[k] = 'Enter a full https:// link'
-    if (share > config.maxOpeningBuyPercent) bad.opening = `The opening buy can take at most ${config.maxOpeningBuyPercent}% of supply`
-    if (recipient.trim() && !isAddress(recipient)) bad.recipient = 'Enter a valid wallet address'
-    if (fee < baseFee || extraFee > config.maxExtraFeePercent) bad.fee = `Set a fee from ${rate(baseFee)} to ${rate(baseFee + config.maxExtraFeePercent)}`
+    if (!image) bad.image = t(imageUrl ? 'Enter a full https:// image link' : 'Add an image for your coin')
+    if (!name.trim()) bad.name = t('Give your coin a name')
+    if (!/^[A-Z0-9]{2,10}$/.test(symbol)) bad.symbol = t('Use 2 to 10 letters or numbers')
+    for (const [k, v] of Object.entries(links)) if (v.trim() && !isUrl(v.trim())) bad[k] = t('Enter a full https:// link')
+    if (share > config.maxOpeningBuyPercent) bad.opening = t('The opening buy can take at most {0}% of supply', config.maxOpeningBuyPercent)
+    if (recipient.trim() && !isAddress(recipient)) bad.recipient = t('Enter a valid wallet address')
+    if (fee < baseFee || extraFee > config.maxExtraFeePercent) bad.fee = t('Set a fee from {0} to {1}', rate(baseFee), rate(baseFee + config.maxExtraFeePercent))
     setErrors(bad)
     const first = Object.keys(bad)[0]
     if (first) {
@@ -99,90 +100,92 @@ export default function Create() {
       el?.focus()
       return
     }
-    setBusy('Launching…')
+    setBusy(t('Launching…'))
     try {
       const address = await adapter.launch({
         name: name.trim(), symbol, description: description.trim(), image, pairing, openingBuy, extraFeePercent: extraFee, buybackVest,
         feeRecipient: recipient.trim() || account,
         links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)),
       }, setBusy)
-      toast(`$${symbol} is live${config.demo ? ' in the demo' : ''}`)
+      toast(t(config.demo ? '${0} is live in the demo' : '${0} is live', symbol))
       navigate(`/coin/${address}`)
     } catch (error) { toast(messageOf(error)); setBusy('') }
   }
+  const lang = getLang()
+  useEffect(() => setErrors({}), [lang])
   const issue = (key: string) => errors[key] && <span className="error" id={`${key}-error`}>{errors[key]}</span>
   const aria = (key: string) => ({ id: key, 'aria-invalid': Boolean(errors[key]), 'aria-describedby': errors[key] ? `${key}-error` : undefined })
 
   return (
     <main className="wrap">
       <form className="launch" onSubmit={submit} noValidate>
-        <h1>Launch your coin</h1>
+        <h1>{t('Launch your coin')}</h1>
         <div className="launch-grid">
           <div className="stack">
             <section className="panel">
-              <h2>Coin details</h2>
+              <h2>{t('Coin details')}</h2>
               <div className="upload-row">
-                <button type="button" className={`upload ${drag ? 'drag' : ''}`} aria-label={image ? 'Change image' : 'Upload image'} onClick={() => file.current?.click()}
+                <button type="button" className={`upload ${drag ? 'drag' : ''}`} aria-label={t(image ? 'Change image' : 'Upload image')} onClick={() => file.current?.click()}
                   onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer.files[0]) }}>
-                  {image && image !== brokenImage ? <img src={image} alt="" onError={() => setBrokenImage(image)} /> : <><ImagePlus size={24} />Upload</>}
+                  {image && image !== brokenImage ? <img src={image} alt="" onError={() => setBrokenImage(image)} /> : <><ImagePlus size={24} />{t('Upload')}</>}
                 </button>
                 <input ref={file} type="file" accept={types.join(',')} hidden onChange={(e) => { take(e.target.files?.[0]); e.target.value = '' }} />
                 <div>
-                  <label htmlFor="image" className="hint">Upload, drag &amp; drop, or paste a link.<br />PNG, JPG, GIF or WebP, max {config.maxImageMb}MB.</label>
-                  <input {...aria('image')} type="url" placeholder="Paste image URL" value={imageUrl} onChange={(e) => { setImageUrl(e.target.value.trim()); setUpload('') }} />
+                  <label htmlFor="image" className="hint">{t('Upload, drag & drop, or paste a link.')}<br />{t('PNG, JPG, GIF or WebP, max {0}MB.', config.maxImageMb)}</label>
+                  <input {...aria('image')} type="url" placeholder={t('Paste image URL')} value={imageUrl} onChange={(e) => { setImageUrl(e.target.value.trim()); setUpload('') }} />
                   {issue('image')}
                 </div>
               </div>
-              <label>Name<input {...aria('name')} maxLength={32} placeholder="e.g. My Coin" value={name} onChange={(e) => setName(e.target.value)} />{issue('name')}</label>
-              <label>Ticker<input {...aria('symbol')} maxLength={10} placeholder="e.g. COIN" autoCapitalize="characters" value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />{issue('symbol')}</label>
-              <label><span>Description <span className="muted">(optional)</span></span><textarea rows={3} maxLength={500} placeholder="What’s your coin about?" value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-              <Fold title="Social links" note="Optional">
+              <label>{t('Name')}<input {...aria('name')} maxLength={32} placeholder={t('e.g. My Coin')} value={name} onChange={(e) => setName(e.target.value)} />{issue('name')}</label>
+              <label>{t('Ticker')}<input {...aria('symbol')} maxLength={10} placeholder={t('e.g. COIN')} autoCapitalize="characters" value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />{issue('symbol')}</label>
+              <label><span>{t('Description')} <span className="muted">{t('(optional)')}</span></span><textarea rows={3} maxLength={500} placeholder={t('What’s your coin about?')} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+              <Fold title={t('Social links')} note={t('Optional')}>
                 {([['website', 'Website', 'https://example.com'], ['x', 'X', 'https://x.com/yourcoin'], ['telegram', 'Telegram', 'https://t.me/yourcoin']] as const).map(([k, label, hint]) => (
-                  <label key={k}>{label}<input {...aria(k)} type="url" placeholder={hint} value={links[k]} onChange={(e) => setLinks({ ...links, [k]: e.target.value })} />{issue(k)}</label>
+                  <label key={k}>{k === 'website' ? t('Website') : label}<input {...aria(k)} type="url" placeholder={hint} value={links[k]} onChange={(e) => setLinks({ ...links, [k]: e.target.value })} />{issue(k)}</label>
                 ))}
               </Fold>
             </section>
 
             <section className="panel">
-              <h2>Trading</h2>
-              <div className="group"><span id="pair-label">Trading pair</span><PairPicker value={pairing} onChange={setPairing} /></div>
+              <h2>{t('Trading')}</h2>
+              <div className="group"><span id="pair-label">{t('Trading pair')}</span><PairPicker value={pairing} onChange={setPairing} /></div>
               <p className="hint pair-note">
-                {pair.group === 'Stocks' && 'Tokenised stock issued by xStocks. Not offered to US persons or in restricted countries. '}
-                {Number(pair.address) === 0 ? `${pair.symbol} is the native coin of ${config.network.name}.` : <a href={explorerUrl(pair.address)} target="_blank" rel="noopener noreferrer">Contract {short(pair.address)}</a>}
+                {pair.group === 'Stocks' && `${t('Tokenised stock issued by xStocks. Not offered to US persons or in restricted countries.')} `}
+                {Number(pair.address) === 0 ? t('{0} is the native coin of {1}.', pair.symbol, config.network.name) : <a href={explorerUrl(pair.address)} target="_blank" rel="noopener noreferrer">{t('Contract {0}', short(pair.address))}</a>}
               </p>
-              <label>Opening buy
+              <label>{t('Opening buy')}
                 <span className="field"><input {...aria('opening')} inputMode="decimal" autoComplete="off" placeholder="0" value={opening} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setOpening(v) }} /><PairIcon symbol={pairing} /></span>
-                {issue('opening') || (openingBuy > 0 && noPrice && <span className="error">{noPrice}</span>) || (openingBuy > 0 && <span className="hint">About {rate(share)} of supply. Maximum {config.maxOpeningBuyPercent}%.</span>)}
+                {issue('opening') || (openingBuy > 0 && noPrice && <span className="error">{noPrice}</span>) || (openingBuy > 0 && <span className="hint">{t('About {0} of supply. Maximum {1}%.', rate(share), config.maxOpeningBuyPercent)}</span>)}
               </label>
               <div>
-                <Fold title="Fee recipient" note={recipient.trim() ? short(recipient.trim()) : account ? `You (${short(account)})` : 'You'}>
-                  <label>Wallet address<span className="field"><input {...aria('recipient')} autoComplete="off" placeholder="Leave empty to use your wallet" value={recipient} onChange={(e) => setRecipient(e.target.value)} /></span>{issue('recipient')}</label>
+                <Fold title={t('Fee recipient')} note={recipient.trim() ? short(recipient.trim()) : account ? t('You ({0})', short(account)) : t('You')}>
+                  <label>{t('Wallet address')}<span className="field"><input {...aria('recipient')} autoComplete="off" placeholder={t('Leave empty to use your wallet')} value={recipient} onChange={(e) => setRecipient(e.target.value)} /></span>{issue('recipient')}</label>
                 </Fold>
-                <Fold title="Creator fee" note={rate(fee)} open>
-                  <label>Fee on every trade<span className="field"><input {...aria('fee')} inputMode="decimal" autoComplete="off" placeholder={String(baseFee)} value={feeText} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setFeeText(v) }} /><span className="muted">%</span></span>{issue('fee')}</label>
+                <Fold title={t('Creator fee')} note={rate(fee)} open>
+                  <label>{t('Fee on every trade')}<span className="field"><input {...aria('fee')} inputMode="decimal" autoComplete="off" placeholder={String(baseFee)} value={feeText} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setFeeText(v) }} /><span className="muted">%</span></span>{issue('fee')}</label>
                   <dl className="lines fees">
-                    <div><dt>{config.brand} cut</dt><dd>{rate(config.platformFeePercent)}</dd></div>
-                    <div><dt>{recipient.trim() ? 'Recipient gets' : 'You get'}</dt><dd>{rate(Math.max(0, fee - config.platformFeePercent))}</dd></div>
+                    <div><dt>{t('{0} cut', config.brand)}</dt><dd>{rate(config.platformFeePercent)}</dd></div>
+                    <div><dt>{t(recipient.trim() ? 'Recipient gets' : 'You get')}</dt><dd>{rate(Math.max(0, fee - config.platformFeePercent))}</dd></div>
                   </dl>
                 </Fold>
               </div>
-              <label className="check"><input type="checkbox" checked={buybackVest} onChange={(e) => setBuybackVest(e.target.checked)} /><span>Buyback &amp; vest{buybackVest && <span className="hint">Creator fees buy the coin back, and those coins are released to the fee recipient over {config.vestingLabel}.</span>}</span></label>
+              <label className="check"><input type="checkbox" checked={buybackVest} onChange={(e) => setBuybackVest(e.target.checked)} /><span>{t('Buyback & vest')}{buybackVest && <span className="hint">{t('Creator fees buy the coin back, and those coins are released to the fee recipient over {0}.', t(config.vestingLabel))}</span>}</span></label>
             </section>
           </div>
 
           <aside className="preview">
             <section className="panel">
-              <h2 className="muted">Preview</h2>
-              <div className="preview-img">{image && image !== brokenImage ? <img src={image} alt="" /> : <><ImageIcon size={30} />Your coin image</>}</div>
-              <h3 className="clip">{name || 'Your coin'}</h3><span className="muted">${symbol || 'TICKER'}</span>
+              <h2 className="muted">{t('Preview')}</h2>
+              <div className="preview-img">{image && image !== brokenImage ? <img src={image} alt="" /> : <><ImageIcon size={30} />{t('Your coin image')}</>}</div>
+              <h3 className="clip">{name || t('Your coin')}</h3><span className="muted">${symbol || t('TICKER')}</span>
               <dl className="lines">
-                <div><dt>Network</dt><dd>{config.network.name}</dd></div>
-                <div><dt>Trading pair</dt><dd className="inline"><PairIcon symbol={pairing} />{pairing}</dd></div>
-                <div><dt>Opening market cap</dt><dd>{usd(config.startingMarketCapUsd)}</dd></div>
-                <div><dt>Launch fee</dt><dd className="inline">{config.launchFee.amount ? <>{config.launchFee.amount}<PairIcon symbol={config.launchFee.symbol} /></> : 'Gas only'}</dd></div>
+                <div><dt>{t('Network')}</dt><dd>{config.network.name}</dd></div>
+                <div><dt>{t('Trading pair')}</dt><dd className="inline"><PairIcon symbol={pairing} />{pairing}</dd></div>
+                <div><dt>{t('Opening market cap')}</dt><dd>{usd(config.startingMarketCapUsd)}</dd></div>
+                <div><dt>{t('Launch fee')}</dt><dd className="inline">{config.launchFee.amount ? <>{config.launchFee.amount}<PairIcon symbol={config.launchFee.symbol} /></> : t('Gas only')}</dd></div>
               </dl>
             </section>
-            {account ? <button className="btn large full" disabled={Boolean(busy)}>{busy || 'Launch token'}</button> : <ConnectButton className="btn large full" />}
+            {account ? <button className="btn large full" disabled={Boolean(busy)}>{busy || t('Launch token')}</button> : <ConnectButton className="btn large full" />}
           </aside>
         </div>
       </form>
