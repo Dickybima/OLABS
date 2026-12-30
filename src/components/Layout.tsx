@@ -6,7 +6,7 @@ import { config } from '../config'
 import { adapter } from '../lib/adapter'
 import { short, usd } from '../lib/format'
 import { useAccount, useLoad } from '../lib/hooks'
-import { CoinImage, ConnectButton } from './Bits'
+import { CoinImage, ConnectButton, Official } from './Bits'
 
 /** The OLABS mark: three linked nodes. Drawn in the current text colour. */
 export const Logo = ({ size = 34 }: { size?: number }) => (
@@ -28,7 +28,7 @@ export function Ticker() {
           <CoinImage image={coin.image} seed={coin.address} name="" />
           <span className="muted">{short(trade.trader)}</span>
           <span className={trade.side === 'buy' ? 'up' : 'down'}>{t(trade.side === 'buy' ? 'bought' : 'sold')}</span>
-          {t('{0} of', usd(trade.usd))} <b>${coin.symbol}</b>
+          {t('{0} of', usd(trade.usd))} <b>${coin.symbol}</b><Official coin={coin.address} icon />
         </Link>
       ))}
     </div>
@@ -67,7 +67,7 @@ function SearchBox() {
         <div className="popover">
           {found.map((c) => (
             <Link key={c.address} to={`/coin/${c.address}`}>
-              <CoinImage image={c.image} seed={c.address} name="" /><span className="clip"><b>{c.name}</b> <span className="muted">${c.symbol}</span></span><span>{usd(c.marketCapUsd)}</span>
+              <CoinImage image={c.image} seed={c.address} name="" /><span className="clip"><b>{c.name}</b> <span className="muted">${c.symbol}</span> <Official coin={c.address} /></span><span>{usd(c.marketCapUsd)}</span>
             </Link>
           ))}
           {!found.length && <p className="muted">{t('No coins match “{0}”.', query.trim())}</p>}

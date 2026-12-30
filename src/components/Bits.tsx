@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n'
-import { Check, Copy, Mail, Wallet } from 'lucide-react'
+import { BadgeCheck, Check, Copy, Mail, Wallet } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { config, getPairing } from '../config'
@@ -11,6 +11,12 @@ import type { Coin } from '../lib/types'
 import { messageOf, useToast } from './Toast'
 
 const palettes = [['#2f5bff', '#ffd23f', '#f4f1ea'], ['#ff6b4a', '#1d1d2b', '#ffe3d3'], ['#0c8f6a', '#f7c8dd', '#eaf6ef'], ['#7a3ff2', '#ffb03a', '#efe9ff'], ['#f2a900', '#17324d', '#fff4d6'], ['#d92f6a', '#9fd8ff', '#ffe9f0']]
+
+/** Marks the project's own coin; shows nothing for any other. */
+export function Official({ coin, icon }: { coin: string; icon?: boolean }) {
+  if (coin.toLowerCase() !== config.officialCoin.toLowerCase()) return null
+  return <span className={icon ? 'official icon' : 'official'} role="img" aria-label={t('Official {0} coin', config.brand)} title={t('Official {0} coin', config.brand)}><BadgeCheck size={14} aria-hidden="true" />{!icon && t('Official')}</span>
+}
 
 /** Coin image, or a geometric placeholder derived from its address. */
 export function CoinImage({ image, seed, name }: { image?: string; seed: string; name: string }) {
@@ -54,7 +60,7 @@ export const CoinCard = ({ coin }: { coin: Coin }) => (
   <Link className="coin-card" to={`/coin/${coin.address}`}>
     <CoinImage image={coin.image} seed={coin.address} name="" />
     <div className="coin-card-body">
-      <div className="row"><strong className="clip">{coin.name}</strong><Change value={coin.change24h} /></div>
+      <div className="row"><span className="named"><strong className="clip">{coin.name}</strong><Official coin={coin.address} /></span><Change value={coin.change24h} /></div>
       <span className="muted under"><span className="clip">${coin.symbol}</span><span className="pair-tag"><PairIcon symbol={coin.pairing} />{coin.pairing}</span></span>
       <dl className="mini">
         <div><dt>{t('Market cap')}</dt><dd>{usd(coin.marketCapUsd)}</dd></div>

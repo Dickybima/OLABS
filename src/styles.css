@@ -144,3 +144,5 @@ aside .panel .lines, .about, .links { margin-top: 12px; } aside h3, aside h4 { m
 .header .btn { white-space: nowrap; }
 @media (max-width: 900px) { .header { flex-wrap: wrap; gap: 12px; } .header .langs + nav { margin-left: auto; } .search { order: 3; flex: 1 1 calc(100% - 120px); width: auto; } .header .langs { order: 4; margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .ticker-window { overflow-x: auto; } }
+
+.named { display: flex; align-items: center; gap: 6px; min-width: 0; } .official { display: inline-flex; align-items: center; gap: 3px; flex: none; vertical-align: middle; padding: 1px 7px 1px 4px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 11px; line-height: 16px; font-weight: 650; } .coin-title .official { margin-right: 6px; } .official.icon { padding: 0; margin-left: 3px; background: none; color: var(--accent-ink); }

@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n'
 import { ChartNoAxesColumn, Flame, Sparkles } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CoinCard, CoinImage } from '../components/Bits'
+import { CoinCard, CoinImage, Official } from '../components/Bits'
 import LogoObject from '../components/LogoObject'
 import { getPairing } from '../config'
 import { adapter } from '../lib/adapter'
@@ -43,7 +43,7 @@ export default function Home() {
         {newest.map((c) => (
           <Link key={c.address} to={`/coin/${c.address}`}>
             <CoinImage image={c.image} seed={c.address} name="" />
-            <span className="clip"><b>{c.name}</b><br /><span className="muted">{t('{0} ago', ago(c.createdAt))}</span></span>
+            <span className="clip"><b>{c.name}</b> <Official coin={c.address} /><br /><span className="muted">{t('{0} ago', ago(c.createdAt))}</span></span>
             <span className="end">{usd(c.marketCapUsd)}</span>
           </Link>
         ))}

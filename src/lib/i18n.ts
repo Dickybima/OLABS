@@ -24,6 +24,8 @@ const zh = {
   'Trading': '交易设置', 'Trading pair': '交易对', 'Tokenised stock issued by xStocks. Not offered to US persons or in restricted countries.': '由 xStocks 发行的代币化股票，不向美国人士或受限制国家/地区提供。', '{0} is the native coin of {1}.': '{0} 是 {1} 的原生代币。', 'Contract {0}': '合约 {0}',
   'Opening buy': '开盘买入', 'About {0} of supply. Maximum {1}%.': '约占总供应量的 {0}，最多 {1}%。', 'Fee recipient': '手续费接收方', 'You ({0})': '你（{0}）', 'You': '你', 'Wallet address': '钱包地址', 'Leave empty to use your wallet': '留空则使用你的钱包',
   'Creator fee': '创作者费率', 'Fee on every trade': '每笔交易的费率', '{0} cut': '{0} 抽成', 'Recipient gets': '接收方获得', 'You get': '你获得', 'Buyback & vest': '回购与分期释放', '1 year': '1 年',
+  'Official': '官方',
+  'Official {0} coin': '{0} 官方代币',
   'Creator fees buy the coin back, and those coins are released to the fee recipient over {0}.': '创作者手续费用于回购代币，回购的代币在 {0} 内逐步释放给手续费接收方。', 'Preview': '预览', 'Your coin image': '你的代币图片', 'Your coin': '你的代币', 'TICKER': '符号', 'Network': '网络', 'Opening market cap': '开盘市值', 'Launch fee': '发行费', 'Gas only': '仅需 Gas 费', 'Launching…': '发行中…', 'Launch token': '发行代币',
   'Search trading pairs': '搜索交易对', 'Search name or ticker': '搜索名称或符号', 'Trading pairs': '交易对', 'No pairs match “{0}”.': '没有找到与“{0}”匹配的交易对。',
   'Use a PNG, JPG, GIF or WebP image': '请使用 PNG、JPG、GIF 或 WebP 图片', 'Image must be under {0}MB': '图片必须小于 {0}MB', 'That image could not be read': '无法读取该图片', 'That image is too detailed. Try a simpler one.': '该图片过于复杂，请换一张简单的图片。',

@@ -2,7 +2,7 @@ import { t } from '../lib/i18n'
 import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Change, CoinImage, ConnectButton, CopyAddress, PairIcon } from '../components/Bits'
+import { Change, CoinImage, ConnectButton, CopyAddress, PairIcon, Official } from '../components/Bits'
 import PriceChart from '../components/PriceChart'
 import { messageOf, useToast } from '../components/Toast'
 import { config } from '../config'
@@ -116,7 +116,7 @@ export default function CoinPage() {
         <section className="panel">
           <div className="coin-head">
             <CoinImage image={coin.image} seed={coin.address} name="" />
-            <div className="coin-title"><h1 className="clip">{coin.name}</h1><span className="muted">${coin.symbol}</span> <CopyAddress value={coin.address} /></div>
+            <div className="coin-title"><h1 className="clip">{coin.name}</h1><Official coin={coin.address} /><span className="muted">${coin.symbol}</span> <CopyAddress value={coin.address} /></div>
             <div className="end"><strong className="big">{price(coin.priceUsd)}</strong><br /><Change value={coin.change24h} />{coin.change24h !== null && <span className="muted"> 24h</span>}</div>
           </div>
           <div className="ranges" role="group" aria-label={t('Candle length')}>{(Object.keys(intervals) as Interval[]).map((i) => <button type="button" key={i} aria-pressed={interval === i} onClick={() => setInterval(i)}>{i}</button>)}</div>

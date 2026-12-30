@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CoinCard, CoinImage, ConnectButton, CopyAddress, PairIcon } from '../components/Bits'
+import { CoinCard, CoinImage, ConnectButton, CopyAddress, PairIcon, Official } from '../components/Bits'
 import { messageOf, useToast } from '../components/Toast'
 import { config, getPairing } from '../config'
 import { adapter } from '../lib/adapter'
@@ -37,7 +37,7 @@ export default function Profile() {
       <section className="panel">
         <h2>{t('Holdings')}</h2>
         {held.length ? held.map((c) => (
-          <Link className="holding" key={c.address} to={`/coin/${c.address}`}><CoinImage image={c.image} seed={c.address} name="" /><span className="clip"><b>{c.name}</b><br /><span className="muted">{amount(wallet!.coins[c.address])} {c.symbol}</span></span><span className="end">{usd(wallet!.coins[c.address] * c.priceUsd)}</span></Link>
+          <Link className="holding" key={c.address} to={`/coin/${c.address}`}><CoinImage image={c.image} seed={c.address} name="" /><span className="clip"><b>{c.name}</b> <Official coin={c.address} /><br /><span className="muted">{amount(wallet!.coins[c.address])} {c.symbol}</span></span><span className="end">{usd(wallet!.coins[c.address] * c.priceUsd)}</span></Link>
         )) : <p className="muted">{t('Coins you buy will appear here.')}</p>}
       </section>
       <section><h2>{t('Launched by you')}</h2>
