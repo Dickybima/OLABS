@@ -106,7 +106,7 @@ export function Header() {
     <header className="header wrap">
       <Link to="/" className="logo" aria-label={t('{0} home', config.brand)}><Logo /><span>{config.brand}</span></Link>
       <SearchBox />
-      <div className="prefs"><LanguagePicker /><ThemeSwitch /></div>
+      <LanguagePicker />
       <nav aria-label={t('Main')}>
         <Link className="btn" to="/create">{t('Launch')}</Link>
         {account ? <Link className="btn dark" to="/profile">{short(account)}</Link> : <ConnectButton />}
@@ -125,6 +125,7 @@ export function Footer() {
           {config.twitter && <a href={config.twitter} target="_blank" rel="noopener noreferrer" aria-label={`${config.brand} X`}>X</a>}
         </nav>
         <span className="built">{t('Built on')} <b>{config.network.name}</b></span>
+        <ThemeSwitch />
       </div>
     </footer>
   )
