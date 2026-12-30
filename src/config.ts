@@ -27,6 +27,8 @@ export const config = {
   twitter: '',
   network: { name: 'X Layer', chainId: 196, rpcUrl: env.VITE_RPC_URL ?? 'https://rpc.xlayer.tech', explorer: 'https://www.oklink.com/x-layer' },
   contracts,
+  /** Coins left out of lists, search, the ticker and totals. They still open by direct link, so holders can sell. */
+  hiddenCoins: ['0x5cfe043B48defd98e404B98F6C626189661F6c51'],
   uniswap: { poolManager: '0x360e68faccca8ca495c1b759fd9eee466db9fb32', quoter: '0x8928074ca1b241d8ec02815881c1af11e8bc5219', stateView: '0x76fd297e2d437cd7f76d50f01afe6160f86e9990' },
   demo: !contracts.launchpad || !contracts.router,
   totalSupply: 1_000_000_000,

@@ -150,6 +150,9 @@ function entries() {
   }
   return snapshot
 }
+const hidden = new Set(config.hiddenCoins.map((a) => a.toLowerCase()))
+const visible = async () => (await entries()).filter((e) => !hidden.has(e.coin.address.toLowerCase()))
+
 async function entry(address: string): Promise<Entry> {
   const hit = (await entries()).find((e) => same(e.coin.address, address))
   if (hit) return hit
@@ -287,16 +290,16 @@ export const chainAdapter: LaunchpadAdapter = {
   disconnect,
 
   async stats() {
-    const list = await entries()
+    const list = await visible()
     const volume = (e: Entry) => num(e.launch.volume, e.pairing.decimals) * e.usd
     return {
       volume: list.reduce((s, e) => s + volume(e), 0),
       earnings: list.reduce((s, e) => s + (volume(e) * e.coin.creatorFeePercent) / 100, 0),
-      launched: Number(await client.readContract({ ...launchpad, functionName: 'coinCount' })),
+      launched: Number(await client.readContract({ ...launchpad, functionName: 'coinCount' })) - hidden.size,
       trades: list.reduce((s, e) => s + e.count, 0),
     }
   },
-  listCoins: attempt(async () => (await entries()).map((e) => e.coin)),
+  listCoins: attempt(async () => (await visible()).map((e) => e.coin)),
   async getCoin(address) {
     try { return (await entry(address)).coin } catch (e) {
       // Only a coin that does not exist is "not found"; a network problem is an error.
@@ -305,7 +308,7 @@ export const chainAdapter: LaunchpadAdapter = {
     }
   },
   async recentTrades(coin) {
-    const list = coin ? [await entry(coin)] : await entries()
+    const list = coin ? [await entry(coin)] : await visible()
     return list.flatMap((e) => e.trades.slice(0, 30).map((t, i) => toTrade(e, t, i))).sort((a, b) => b.time - a.time).slice(0, 30)
   },
   async priceHistory(address, range) {
