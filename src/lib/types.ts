@@ -1,5 +1,3 @@
-export interface Recipient { address: string; percent: number }
-
 export interface Coin {
   address: string
   name: string
@@ -15,9 +13,11 @@ export interface Coin {
   /** Null when the coin is younger than 24 hours. */
   change24h: number | null
   holders: number
-  buybackPercent: number
-  vestingPercent: number
-  recipients: Recipient[]
+  /** Creator's cut of each trade, including any extra fee. */
+  creatorFeePercent: number
+  /** Creator fees buy the coin back and vest it to the recipient, instead of paying out. */
+  buybackVest: boolean
+  feeRecipient: string
   links: { website?: string; x?: string; telegram?: string }
 }
 
@@ -43,11 +43,11 @@ export interface LaunchInput {
   description: string
   image?: string
   pairing: string
-  /** Percentages must total 100. */
-  recipients: Recipient[]
-  buybackPercent: number
-  prebuyPercent: number
-  vestingPercent: number
+  feeRecipient: string
+  /** Amount of the paired asset spent on the creator's first buy. */
+  openingBuy: number
+  extraFeePercent: number
+  buybackVest: boolean
   links: Coin['links']
 }
 
@@ -76,7 +76,8 @@ export interface LaunchpadAdapter {
   priceHistory(coin: string, range: Range): Promise<PricePoint[]>
   holders(coin: string): Promise<Holder[]>
   portfolio(): Promise<Portfolio>
-  prebuyCost(pairing: string, percent: number): Promise<number>
+  /** Share of supply (0-100) an opening buy would get. */
+  openingBuyShare(pairing: string, amount: number, extraFeePercent: number): Promise<number>
   quote(coin: string, side: Trade['side'], amount: number): Promise<Quote>
   swap(coin: string, side: Trade['side'], amount: number): Promise<Trade>
   launch(input: LaunchInput): Promise<string>

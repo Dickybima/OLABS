@@ -6,7 +6,7 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const SUPPLY = config.totalSupply
 const START = Date.now()
-const KEY = 'olabs.demo.v1'
+const KEY = 'olabs.demo.v2'
 const ME = '0x0000000000000000000000000000000000DE4000'
 
 type Base = Omit<Coin, 'priceUsd' | 'marketCapUsd' | 'volume24hUsd' | 'change24h'> & {
@@ -61,9 +61,9 @@ const seeded: Base[] = names.map(([name, symbol, description], i) => {
     createdAt: START - (0.4 + r() ** 2 * 60) * DAY,
     pairing: pairings[r() < 0.6 ? 0 : Math.floor(r() * pairings.length)].symbol,
     holders: Math.round(20 + Math.sqrt(cap) * (0.8 + r())),
-    buybackPercent: [0, 0, 20, 50][Math.floor(r() * 4)],
-    vestingPercent: [0, 0, 5, 10][Math.floor(r() * 4)],
-    recipients: [{ address: creator, percent: 100 }],
+    creatorFeePercent: config.creatorFeePercent + [0, 0, 0, 1][Math.floor(r() * 4)],
+    buybackVest: r() < 0.3,
+    feeRecipient: creator,
     links: {}, basePrice: cap / SUPPLY, depth: cap * 0.2, volume: cap * (0.05 + r() * 0.8), seed: i + 1,
   }
 })
@@ -124,10 +124,11 @@ function pool(c: Base) {
   const usd = c.depth * Math.sqrt(price / c.basePrice)
   return { usd, tokens: usd / price }
 }
-const fee = config.swapFeePercent / 100
+const feeOf = (creatorFeePercent: number) => (creatorFeePercent + config.platformFeePercent) / 100
 
 function price(c: Base, side: Trade['side'], amount: number): Quote & { multiplier: number; usd: number } {
   const p = pool(c)
+  const fee = feeOf(c.creatorFeePercent)
   const rate = getPairing(c.pairing).demoUsd
   if (side === 'buy') {
     const usd = amount * rate
@@ -153,7 +154,11 @@ function sampleTrades(c: Base): Trade[] {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const requireAccount = () => { if (!state.connected) throw new Error('Connect a wallet first') }
-const prebuyUsd = (percent: number) => (config.startingMarketCapUsd * (percent / 100)) / (1 - percent / 100) / (1 - fee)
+/** Fraction of supply an opening buy receives from an untouched pool. */
+function openingShare(usd: number, extraFeePercent: number) {
+  const net = usd * (1 - feeOf(config.creatorFeePercent + extraFeePercent))
+  return net / (config.startingMarketCapUsd + net)
+}
 const newId = () => '0x' + Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 export const demoAdapter: LaunchpadAdapter = {
@@ -165,7 +170,7 @@ export const demoAdapter: LaunchpadAdapter = {
   async stats() {
     const coins = all().map(view)
     const volume = coins.reduce((s, c) => s + c.volume24hUsd * Math.max(1, Math.min(30, (Date.now() - c.createdAt) / DAY)), 0)
-    return { volume, earnings: volume * fee, launched: coins.length, trades: Math.round(volume / 85) }
+    return { volume, earnings: (volume * config.creatorFeePercent) / 100, launched: coins.length, trades: Math.round(volume / 85) }
   },
   async listCoins() { return all().map(view) },
   async getCoin(address) { try { return view(find(address)) } catch { return null } },
@@ -188,23 +193,21 @@ export const demoAdapter: LaunchpadAdapter = {
   async holders(address) {
     const c = find(address)
     const mine = ((state.held[c.address] ?? 0) / SUPPLY) * 100
-    const vest = c.vestingPercent
     const list: Holder[] = []
     if (c.seed) {
       const r = random(c.seed * 13)
-      let left = 58 - vest
+      let left = 58
       for (let i = 0; i < 8; i++) { const percent = left * (0.08 + r() * 0.12); left -= percent; list.push({ address: hex(r), percent }) }
     }
-    if (vest) list.push({ address: c.creator, label: 'Vesting', percent: vest })
     if (mine > 0) list.push({ address: ME, label: 'You', percent: mine })
-    const poolShare = c.seed ? 42 - Math.min(mine, 40) : 100 - vest - mine
+    const poolShare = c.seed ? 42 - Math.min(mine, 40) : 100 - mine
     list.push({ address: 'pool', label: 'Liquidity pool', percent: poolShare })
     return list.sort((a, b) => b.percent - a.percent)
   },
   async portfolio(): Promise<Portfolio> {
     return { assets: state.assets, coins: state.held, claimableUsd: state.claimable }
   },
-  async prebuyCost(pairing, percent) { return percent > 0 ? prebuyUsd(percent) / getPairing(pairing).demoUsd : 0 },
+  async openingBuyShare(pairing, amount, extra) { return amount > 0 ? openingShare(amount * getPairing(pairing).demoUsd, extra) * 100 : 0 },
   async quote(address, side, amount) { return price(find(address), side, amount) },
 
   async swap(address, side, amount) {
@@ -217,13 +220,13 @@ export const demoAdapter: LaunchpadAdapter = {
     if (amount > (side === 'buy' ? paid : held)) throw new Error(`Not enough ${side === 'buy' ? c.pairing : c.symbol}`)
     const q = price(c, side, amount)
     const trade = { id: newId(), coin: c.address, side, trader: ME, usd: q.usd, tokens: side === 'buy' ? q.out : amount, time: Date.now(), multiplier: q.multiplier }
-    const share = c.recipients.find((r) => r.address === ME)?.percent ?? 0
+    const earned = c.feeRecipient === ME && !c.buybackVest ? (q.usd * c.creatorFeePercent) / 100 : 0
     commit({
       ...state,
       trades: [trade, ...state.trades],
       assets: { ...state.assets, [c.pairing]: side === 'buy' ? paid - amount : paid + q.out },
       held: { ...state.held, [c.address]: side === 'buy' ? held + q.out : held - amount },
-      claimable: state.claimable + q.usd * fee * (1 - c.buybackPercent / 100) * (share / 100),
+      claimable: state.claimable + earned,
     })
     return trade
   },
@@ -231,27 +234,31 @@ export const demoAdapter: LaunchpadAdapter = {
   async launch(input: LaunchInput) {
     requireAccount()
     await wait(900)
-    const total = input.recipients.reduce((s, r) => s + r.percent, 0)
-    if (Math.abs(total - 100) > 0.001) throw new Error('Earnings must add up to 100%')
-    if (input.prebuyPercent < 0 || input.prebuyPercent > config.maxPrebuyPercent) throw new Error('Pre-buy is out of range')
-    const rate = getPairing(input.pairing).demoUsd
-    const usd = input.prebuyPercent ? prebuyUsd(input.prebuyPercent) : 0
-    const balance = state.assets[input.pairing] ?? 0
-    if (usd / rate > balance) throw new Error(`Not enough ${input.pairing} for the pre-buy`)
+    const { openingBuy, extraFeePercent, ...rest } = input
+    if (!(extraFeePercent >= 0 && extraFeePercent <= config.maxExtraFeePercent)) throw new Error('Extra fee is out of range')
+    if (!(openingBuy >= 0)) throw new Error('Enter a valid opening buy')
+    const usd = openingBuy * getPairing(input.pairing).demoUsd
+    const share = openingShare(usd, extraFeePercent)
+    if (share * 100 > config.maxOpeningBuyPercent) throw new Error(`The opening buy can take at most ${config.maxOpeningBuyPercent}% of supply`)
+    const assets = { ...state.assets }
+    for (const [symbol, cost] of [[config.launchFee.symbol, config.launchFee.amount], [input.pairing, openingBuy]] as const) {
+      const left = (assets[symbol] ?? 0) - cost
+      if (left < 0) throw new Error(`Not enough ${symbol}`)
+      assets[symbol] = left
+    }
     const now = Date.now()
-    const { prebuyPercent, ...rest } = input
     const coin: Base = {
-      ...rest, address: newId(), creator: ME, createdAt: now, holders: 0,
+      ...rest, creatorFeePercent: config.creatorFeePercent + extraFeePercent, address: newId(), creator: ME, createdAt: now, holders: 0,
       basePrice: config.startingMarketCapUsd / SUPPLY, depth: config.startingMarketCapUsd, volume: 0, seed: 0,
     }
-    const tokens = (SUPPLY * prebuyPercent) / 100
+    const tokens = SUPPLY * share
     commit({
       ...state,
       coins: [coin, ...state.coins],
-      assets: { ...state.assets, [input.pairing]: balance - usd / rate },
+      assets,
       held: tokens ? { ...state.held, [coin.address]: tokens } : state.held,
       trades: tokens
-        ? [{ id: newId(), coin: coin.address, side: 'buy', trader: ME, usd, tokens, time: now, multiplier: 1 / (1 - prebuyPercent / 100) ** 2 }, ...state.trades]
+        ? [{ id: newId(), coin: coin.address, side: 'buy', trader: ME, usd, tokens, time: now, multiplier: 1 / (1 - share) ** 2 }, ...state.trades]
         : state.trades,
     })
     return coin.address

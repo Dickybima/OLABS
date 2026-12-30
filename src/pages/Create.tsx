@@ -1,14 +1,13 @@
-import { ChevronDown, ImagePlus, Image as ImageIcon, Plus, Search, X } from 'lucide-react'
+import { ChevronDown, ImagePlus, Image as ImageIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConnectButton, PairIcon } from '../components/Bits'
 import { messageOf, useToast } from '../components/Toast'
 import { config, isAddress, pairings } from '../config'
 import { adapter } from '../lib/adapter'
-import { amount, short } from '../lib/format'
+import { rate, short, usd } from '../lib/format'
 import { useAccount, useLoad, useTitle } from '../lib/hooks'
 
-const groups = ['Popular', 'Crypto', 'Stocks'] as const
 const types = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 
 /** Shrinks uploads to a 512px WebP so they fit in browser storage. Animated files keep their first frame. */
@@ -25,12 +24,10 @@ async function readImage(file: File): Promise<string> {
 }
 const isUrl = (v: string) => { try { return new URL(v).protocol === 'https:' } catch { return false } }
 
-const Fold = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => (
-  <details className="fold"><summary><b>{title}</b><span className="muted">{note}</span><ChevronDown size={18} aria-hidden="true" /></summary><div>{children}</div></details>
+const Fold = ({ title, note, open, children }: { title: string; note: ReactNode; open?: boolean; children: ReactNode }) => (
+  <details className="fold" open={open}><summary><span>{title}</span><b className="inline">{note}</b><ChevronDown size={18} aria-hidden="true" /></summary><div>{children}</div></details>
 )
-const Slider = ({ label, value, max, step = 1, onChange }: { label: string; value: number; max: number; step?: number; onChange: (n: number) => void }) => (
-  <label className="slider"><span className="row">{label}<b>{value}%</b></span><input type="range" min="0" max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></label>
-)
+const decimal = (text: string) => { const v = text.replace(',', '.'); return /^\d*\.?\d*$/.test(v) ? v : null }
 
 export default function Create() {
   useTitle('Launch your coin')
@@ -45,26 +42,23 @@ export default function Create() {
   const [symbol, setSymbol] = useState('')
   const [description, setDescription] = useState('')
   const [pairing, setPairing] = useState(pairings[0].symbol)
-  const [group, setGroup] = useState<(typeof groups)[number]>('Popular')
-  const [find, setFind] = useState('')
   const [links, setLinks] = useState({ website: '', x: '', telegram: '' })
-  const [others, setOthers] = useState<{ id: number; address: string; percent: string }[]>([])
-  const [buyback, setBuyback] = useState(0)
-  const [prebuy, setPrebuy] = useState(0)
-  const [vesting, setVesting] = useState(0)
+  const [opening, setOpening] = useState('')
+  const [recipient, setRecipient] = useState('')
+  const [extra, setExtra] = useState('')
+  const [buybackVest, setBuybackVest] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const nextId = useRef(1)
-  const { data: cost } = useLoad(() => adapter.prebuyCost(pairing, prebuy), `${pairing}:${prebuy}`)
+  const openingBuy = Number(opening) || 0
+  const extraFee = Number(extra) || 0
+  const creatorFee = config.creatorFeePercent + extraFee
+  const { data: share = 0 } = useLoad(() => adapter.openingBuyShare(pairing, openingBuy, extraFee), `${pairing}:${openingBuy}:${extraFee}`)
 
   const image = upload || (isUrl(imageUrl) ? imageUrl : '')
-  const mine = Math.round((100 - others.reduce((s, o) => s + (Number(o.percent) || 0), 0)) * 100) / 100
-  const q = find.trim().toLowerCase()
-  const options = pairings.filter((p) => q ? `${p.symbol} ${p.name}`.toLowerCase().includes(q) : group === 'Popular' ? p.popular : p.group === group)
   const [brokenImage, setBrokenImage] = useState('')
   useEffect(() => { if (image && errors.image) setErrors(({ image: _, ...rest }) => rest) }, [image, errors.image])
 
-  useEffect(() => setErrors(({ recipients: _, ...rest }) => rest), [others])
+  useEffect(() => setErrors(({ recipient: _r, opening: _o, extra: _e, ...rest }) => rest), [recipient, opening, extra, pairing])
 
   const take = async (f?: File) => {
     if (!f) return
@@ -78,15 +72,9 @@ export default function Create() {
     if (!name.trim()) bad.name = 'Give your coin a name'
     if (!/^[A-Z0-9]{2,10}$/.test(symbol)) bad.symbol = 'Use 2 to 10 letters or numbers'
     for (const [k, v] of Object.entries(links)) if (v.trim() && !isUrl(v.trim())) bad[k] = 'Enter a full https:// link'
-    const used = new Set([account.toLowerCase()])
-    for (const o of others) {
-      const a = o.address.trim().toLowerCase()
-      if (!isAddress(a)) bad.recipients = 'Enter a valid wallet address for each receiver'
-      else if (used.has(a)) bad.recipients = 'Each receiver can only be added once'
-      else if (!(Number(o.percent) > 0)) bad.recipients = 'Each receiver needs a share above 0%'
-      used.add(a)
-    }
-    if (mine < 0) bad.recipients = 'Shares add up to more than 100%'
+    if (share > config.maxOpeningBuyPercent) bad.opening = `The opening buy can take at most ${config.maxOpeningBuyPercent}% of supply`
+    if (recipient.trim() && !isAddress(recipient)) bad.recipient = 'Enter a valid wallet address'
+    if (extraFee > config.maxExtraFeePercent) bad.extra = `The extra fee can be at most ${config.maxExtraFeePercent}%`
     setErrors(bad)
     const first = Object.keys(bad)[0]
     if (first) {
@@ -98,8 +86,8 @@ export default function Create() {
     setBusy(true)
     try {
       const address = await adapter.launch({
-        name: name.trim(), symbol, description: description.trim(), image, pairing, buybackPercent: buyback, prebuyPercent: prebuy, vestingPercent: vesting,
-        recipients: [...(mine > 0 ? [{ address: account, percent: mine }] : []), ...others.map((o) => ({ address: o.address.trim(), percent: Number(o.percent) }))],
+        name: name.trim(), symbol, description: description.trim(), image, pairing, openingBuy, extraFeePercent: extraFee, buybackVest,
+        feeRecipient: recipient.trim() || account,
         links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)),
       })
       toast(`$${symbol} is live${config.demo ? ' in the demo' : ''}`)
@@ -135,16 +123,6 @@ export default function Create() {
             </section>
 
             <section className="panel">
-              <h2>Pairing</h2><p className="hint">Choose how you want fees to be paid.</p>
-              <div className="input-icon"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search pairings" placeholder="Search ticker or name" value={find} onChange={(e) => setFind(e.target.value)} /></div>
-              {!q && <div className="ranges">{groups.map((g) => <button type="button" key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>{g}</button>)}</div>}
-              <div className="pairs" role="radiogroup" aria-label="Paired asset">
-                {options.map((p) => <label key={p.symbol}><input type="radio" name="pairing" checked={pairing === p.symbol} onChange={() => setPairing(p.symbol)} /><PairIcon symbol={p.symbol} /><span className="clip"><b>{p.symbol}</b><br /><span className="muted">{p.name}</span></span></label>)}
-              </div>
-              {!options.length && <p className="muted">No pairings match “{find.trim()}”.</p>}
-            </section>
-
-            <section className="panel">
               <Fold title="Social links" note="Optional">
                 {([['website', 'Website', 'https://example.com'], ['x', 'X', 'https://x.com/yourcoin'], ['telegram', 'Telegram', 'https://t.me/yourcoin']] as const).map(([k, label, hint]) => (
                   <label key={k}>{label}<input {...aria(k)} type="url" placeholder={hint} value={links[k]} onChange={(e) => setLinks({ ...links, [k]: e.target.value })} />{issue(k)}</label>
@@ -153,33 +131,30 @@ export default function Create() {
             </section>
 
             <section className="panel">
-              <h2>Launch settings</h2><p className="hint">The defaults are ready. Adjust only what you need.</p>
-              <Fold title="Share the earnings" note={`You receive ${mine}%`}>
-                <p className="hint">Who receives trading fees.</p>
-                <div className="receiver"><span>{account ? `You (${short(account)})` : 'You'}</span><b>{mine}%</b></div>
-                {others.map((o, i) => (
-                  <div className="receiver" key={o.id}>
-                    <input aria-label={`Receiver ${i + 1} address`} placeholder="Wallet address" value={o.address} onChange={(e) => setOthers(others.map((x) => x.id === o.id ? { ...x, address: e.target.value } : x))} />
-                    <input aria-label={`Receiver ${i + 1} percent`} type="number" min="0" max="100" placeholder="%" value={o.percent} onChange={(e) => setOthers(others.map((x) => x.id === o.id ? { ...x, percent: e.target.value } : x))} />
-                    <button type="button" className="icon" aria-label={`Remove receiver ${i + 1}`} onClick={() => setOthers(others.filter((x) => x.id !== o.id))}><X size={16} /></button>
-                  </div>
-                ))}
-                <button {...aria('recipients')} aria-invalid={undefined} type="button" className="btn outline" onClick={() => setOthers([...others, { id: nextId.current++, address: '', percent: '' }])}><Plus size={16} />Add receiver</button>
-                {issue('recipients')}
-              </Fold>
-              <Fold title="Auto buyback" note={buyback ? `${buyback}% of fees` : 'Off'}>
-                <p className="hint">Use part of the trading fees to buy the coin back. The rest goes to your receivers.</p>
-                <Slider label="Share of fees" value={buyback} max={100} step={5} onChange={setBuyback} />
-              </Fold>
-              <Fold title="Pre-buy" note={prebuy ? `${prebuy}% of supply` : `Off · up to ${config.maxPrebuyPercent}%`}>
-                <p className="hint">Buy part of the supply for yourself in the same transaction, at launch.</p>
-                <Slider label="Share of supply" value={prebuy} max={config.maxPrebuyPercent} step={0.5} onChange={setPrebuy} />
-                {prebuy > 0 && <p className="row"><span className="muted">Estimated cost</span><b>{cost === undefined ? '–' : `${amount(cost)} ${pairing}`}</b></p>}
-              </Fold>
-              <Fold title="Vesting" note={vesting ? `${vesting}% over ${config.vestingLabel}` : `Off · up to ${config.maxVestingPercent}%`}>
-                <p className="hint">Set aside part of the supply, released evenly over {config.vestingLabel}.</p>
-                <Slider label="Share of supply" value={vesting} max={config.maxVestingPercent} onChange={setVesting} />
-              </Fold>
+              <h2 className="section-title">Trading</h2>
+              <label>Trading pair
+                <span className="field select"><PairIcon symbol={pairing} />
+                  <select value={pairing} onChange={(e) => setPairing(e.target.value)}>
+                    {(['Crypto', 'Stocks'] as const).map((g) => <optgroup key={g} label={g}>{pairings.filter((p) => p.group === g).map((p) => <option key={p.symbol} value={p.symbol}>{p.name}</option>)}</optgroup>)}
+                  </select><ChevronDown size={18} aria-hidden="true" /></span>
+              </label>
+              <label>Opening buy
+                <span className="field"><input {...aria('opening')} inputMode="decimal" autoComplete="off" placeholder="0" value={opening} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setOpening(v) }} /><PairIcon symbol={pairing} /></span>
+                {issue('opening') || (openingBuy > 0 && <span className="hint">About {rate(share)} of supply. Maximum {config.maxOpeningBuyPercent}%.</span>)}
+              </label>
+              <div>
+                <Fold title="Fee recipient" note={recipient.trim() ? short(recipient.trim()) : account ? `You (${short(account)})` : 'You'}>
+                  <label>Wallet address<span className="field"><input {...aria('recipient')} autoComplete="off" placeholder="Leave empty to use your wallet" value={recipient} onChange={(e) => setRecipient(e.target.value)} /></span>{issue('recipient')}</label>
+                </Fold>
+                <Fold title="Creator fee" note={rate(creatorFee)} open>
+                  <label>Extra fee<span className="field"><input {...aria('extra')} inputMode="decimal" autoComplete="off" placeholder="0" value={extra} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setExtra(v) }} /><span className="muted">%</span></span>{issue('extra')}</label>
+                  <dl className="lines fees">
+                    <div><dt>{config.brand} fee</dt><dd>{rate(config.platformFeePercent)}</dd></div>
+                    <div><dt>Total trading fee</dt><dd>{rate(creatorFee + config.platformFeePercent)}</dd></div>
+                  </dl>
+                </Fold>
+              </div>
+              <label className="check"><input type="checkbox" checked={buybackVest} onChange={(e) => setBuybackVest(e.target.checked)} /><span>Buyback &amp; vest{buybackVest && <span className="hint">Creator fees buy the coin back, and those coins are released to the fee recipient over {config.vestingLabel}.</span>}</span></label>
             </section>
           </div>
 
@@ -190,15 +165,12 @@ export default function Create() {
               <h3 className="clip">{name || 'Your coin'}</h3><span className="muted">${symbol || 'TICKER'}</span>
               <dl className="lines">
                 <div><dt>Network</dt><dd>{config.networkName}</dd></div>
-                <div><dt>Paired with</dt><dd className="inline"><PairIcon symbol={pairing} />{pairing}</dd></div>
-                <div><dt>Auto buyback</dt><dd>{buyback}% of fees</dd></div>
-                {prebuy > 0 && <div><dt>Pre-buy</dt><dd>{prebuy}%</dd></div>}
-                {vesting > 0 && <div><dt>Vesting</dt><dd>{vesting}%</dd></div>}
+                <div><dt>Trading pair</dt><dd className="inline"><PairIcon symbol={pairing} />{pairing}</dd></div>
+                <div><dt>Opening market cap</dt><dd>{usd(config.startingMarketCapUsd)}</dd></div>
+                <div><dt>Launch fee</dt><dd className="inline">{config.launchFee.amount}<PairIcon symbol={config.launchFee.symbol} /></dd></div>
               </dl>
-              <h4 className="muted">Earnings recipients</h4>
-              <dl className="lines"><div><dt>You</dt><dd>{mine}%</dd></div>{others.map((o) => <div key={o.id}><dt>{o.address ? short(o.address) : 'Receiver'}</dt><dd>{Number(o.percent) || 0}%</dd></div>)}</dl>
             </section>
-            {account ? <button className="btn large full" disabled={busy}>{busy ? 'Launching…' : 'Launch coin'}</button> : <ConnectButton className="btn large full" />}
+            {account ? <button className="btn large full" disabled={busy}>{busy ? 'Launching…' : 'Launch token'}</button> : <ConnectButton className="btn large full" />}
           </aside>
         </div>
       </form>

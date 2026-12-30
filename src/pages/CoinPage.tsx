@@ -6,7 +6,7 @@ import PriceChart from '../components/PriceChart'
 import { messageOf, useToast } from '../components/Toast'
 import { config } from '../config'
 import { adapter } from '../lib/adapter'
-import { ago, amount, count, price, short, usd } from '../lib/format'
+import { ago, amount, count, price, rate, short, usd } from '../lib/format'
 import { useAccount, useLoad, useTitle } from '../lib/hooks'
 import type { Coin, Quote, Range } from '../lib/types'
 
@@ -63,7 +63,7 @@ function TradeBox({ coin }: { coin: Coin }) {
       <dl className="lines" id="trade-help">
         <div><dt>You receive</dt><dd><b>{quote ? `${amount(quote.out)} ${buying ? coin.symbol : coin.pairing}` : '–'}</b></dd></div>
         <div><dt>Price impact</dt><dd className={quote && quote.priceImpact > 10 ? 'down' : ''}>{quote ? `${quote.priceImpact.toFixed(2)}%` : '–'}</dd></div>
-        <div><dt>Fee ({config.swapFeePercent}%)</dt><dd>{quote ? `${amount(quote.feePaid)} ${coin.pairing}` : '–'}</dd></div>
+        <div><dt>Fee ({rate(coin.creatorFeePercent + config.platformFeePercent)})</dt><dd>{quote ? `${amount(quote.feePaid)} ${coin.pairing}` : '–'}</dd></div>
       </dl>
       {account
         ? <button className="btn large full" disabled={!valid || tooMuch || busy}>{busy ? 'Confirming…' : tooMuch ? `Not enough ${unit}` : `${buying ? 'Buy' : 'Sell'} ${coin.symbol}`}</button>
@@ -129,11 +129,10 @@ export default function CoinPage() {
             <div><dt>Creator</dt><dd>{short(coin.creator)}</dd></div>
             <div><dt>Network</dt><dd>{config.networkName}</dd></div>
             <div><dt>Paired with</dt><dd className="inline"><PairIcon symbol={coin.pairing} />{coin.pairing}</dd></div>
-            <div><dt>Auto buyback</dt><dd>{coin.buybackPercent}% of fees</dd></div>
-            {coin.vestingPercent > 0 && <div><dt>Vesting</dt><dd>{coin.vestingPercent}% over {config.vestingLabel}</dd></div>}
+            <div><dt>Creator fee</dt><dd>{rate(coin.creatorFeePercent)}</dd></div>
+            <div><dt>Fee recipient</dt><dd>{short(coin.feeRecipient)}</dd></div>
+            <div><dt>Buyback &amp; vest</dt><dd>{coin.buybackVest ? 'On' : 'Off'}</dd></div>
           </dl>
-          <h3>Earnings recipients</h3>
-          <dl className="lines">{coin.recipients.map((r) => <div key={r.address}><dt>{short(r.address)}</dt><dd>{r.percent}%</dd></div>)}</dl>
         </section>
       </aside>
     </main>

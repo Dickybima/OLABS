@@ -17,6 +17,8 @@ export function amount(n: number) {
   return n.toLocaleString('en-US', { maximumFractionDigits: n >= 1 ? 4 : 6 })
 }
 export const percent = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`
+/** Fee rates, without floating point noise: 0.7%, 1%, 1.25%. */
+export const rate = (n: number) => `${Number(n.toFixed(2))}%`
 export const short = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a)
 export function ago(time: number) {
   const s = Math.max(0, (Date.now() - time) / 1000)
