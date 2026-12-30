@@ -130,4 +130,6 @@ aside .panel .lines, .about, .links { margin-top: 12px; } aside h3, aside h4 { m
   .facts { grid-template-columns: 1fr 1fr; } .wide { display: none; } .coin-head { gap: 12px; } .coin-head .coin-img { width: 48px; height: 48px; } .coin-head h1 { font-size: 20px; } .big { font-size: 18px; } .copy { margin-left: 0; display: flex; } .ticker { padding-left: 16px; } .assets { gap: 12px 20px; }
   input, textarea { font-size: 16px; }
 }
+.wallets { color: inherit; width: min(360px, calc(100vw - 32px)); margin: auto; } .wallets[open] { display: grid; gap: 12px; } .wallets::backdrop { background: rgb(0 0 0 / .6); } .wallets .text-btn { justify-self: center; padding: 6px; }
+.deploy { max-width: 720px; } .deploy ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; } .deploy code { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .ticker-window { overflow-x: auto; } }

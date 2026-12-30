@@ -11,24 +11,24 @@ export default function Profile() {
   useTitle('Your profile')
   const account = useAccount()
   const toast = useToast()
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('')
   const [showStocks, setShowStocks] = useState(false)
-  const { data: wallet } = useLoad(() => adapter.portfolio(), 'portfolio')
+  const { data: wallet } = useLoad(() => adapter.portfolio(), `portfolio:${account}`)
   const { data: coins } = useLoad(() => adapter.listCoins(), 'coins')
   if (!account) return <main className="wrap empty tall"><h1>Your profile</h1><p className="muted">Connect a wallet to see your coins and earnings.</p><ConnectButton className="btn large" /></main>
   const assets = Object.entries(wallet?.assets ?? {}).filter(([s]) => showStocks || getPairing(s).group === 'Crypto')
-  const created = coins?.filter((c) => c.creator === account) ?? []
+  const created = coins?.filter((c) => c.creator.toLowerCase() === account.toLowerCase()) ?? []
   const held = coins?.filter((c) => (wallet?.coins[c.address] ?? 0) > 0) ?? []
   const claimable = wallet?.claimableUsd ?? 0
   const claim = async () => {
-    setBusy(true)
-    try { toast(`Claimed ${usd(await adapter.claim())}`) } catch (e) { toast(messageOf(e)) } finally { setBusy(false) }
+    setBusy('Claiming…')
+    try { toast(`Claimed ${usd(await adapter.claim(setBusy))}`) } catch (e) { toast(messageOf(e)) } finally { setBusy('') }
   }
   return (
     <main className="wrap stack page">
       <div className="row"><h1>{short(account)}</h1><button type="button" className="btn outline" onClick={() => adapter.disconnect().catch((e) => toast(messageOf(e)))}>Disconnect</button></div>
       <div className="profile-top">
-        <section className="panel earn"><h2>Claimable earnings</h2><strong className="huge">{usd(claimable)}</strong><button type="button" className="btn" disabled={claimable <= 0 || busy} onClick={claim}>{busy ? 'Claiming…' : 'Claim'}</button></section>
+        <section className="panel earn"><h2>Claimable earnings</h2><strong className="huge">{usd(claimable)}</strong><button type="button" className="btn" disabled={claimable <= 0 || Boolean(busy)} onClick={claim}>{busy || 'Claim'}</button></section>
         <section className="panel"><div className="row"><h2>Balances</h2><button type="button" className="text-btn" aria-expanded={showStocks} onClick={() => setShowStocks(!showStocks)}>{showStocks ? 'Hide stocks' : 'Show stocks'}</button></div><dl className="lines assets">{assets.map(([s, n]) => <div key={s}><dt className="inline"><PairIcon symbol={s} />{s}</dt><dd>{amount(n)}</dd></div>)}</dl></section>
       </div>
       <section className="panel">

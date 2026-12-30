@@ -1,5 +1,7 @@
-import type { LaunchpadAdapter } from './types'
+import { config } from '../config'
+import { chainAdapter } from './chainAdapter'
 import { demoAdapter } from './demoAdapter'
+import type { LaunchpadAdapter } from './types'
 
-/** Swap this one line for a real network adapter. */
-export const adapter: LaunchpadAdapter = demoAdapter
+/** Real once the contract addresses are set in config.ts, simulated until then. */
+export const adapter: LaunchpadAdapter = config.demo ? demoAdapter : chainAdapter

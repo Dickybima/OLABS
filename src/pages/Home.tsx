@@ -33,7 +33,7 @@ export default function Home() {
         <div><h1>Launch your idea,<br />create a market.</h1><Link className="btn large" to="/create">Launch</Link></div>
         <LogoObject spin className="hero-logo" />
       </section>
-      <section className="latest" aria-labelledby="latest">
+      {(!coins.data || newest.length > 0) && <section className="latest" aria-labelledby="latest">
         <h2 id="latest">Just launched</h2>
         {newest.map((c) => (
           <Link key={c.address} to={`/coin/${c.address}`}>
@@ -42,7 +42,7 @@ export default function Home() {
             <span className="end">{usd(c.marketCapUsd)}</span>
           </Link>
         ))}
-      </section>
+      </section>}
       <dl className="stats">
         <div><dt>Volume</dt><dd>{s ? usd(s.volume) : '–'}</dd></div>
         <div><dt>Creator earnings</dt><dd>{s ? usd(s.earnings) : '–'}</dd></div>
@@ -59,7 +59,7 @@ export default function Home() {
           <div className="ranges pair-filter">{groups.map((g) => <button type="button" key={g} aria-pressed={pairs === g} onClick={() => update('pairs', g)}>{g}</button>)}</div>
         </div>
         {coins.error && <div className="empty"><p>Unable to load coins.</p><button type="button" className="btn outline" onClick={coins.reload}>Try again</button></div>}
-        {shown?.length === 0 && <div className="empty"><p className="muted">No coins with these pairs yet.</p><Link className="btn" to="/create">Launch one</Link></div>}
+        {shown?.length === 0 && <div className="empty"><p className="muted">{coins.data?.length ? 'No coins with these pairs yet.' : 'No coins yet. Be the first.'}</p><Link className="btn" to="/create">Launch one</Link></div>}
         <div className="coins">
           {shown ? shown.map((c) => <CoinCard key={c.address} coin={c} />)
             : !coins.error && Array.from({ length: 6 }, (_, i) => <div key={i} className="coin-card skeleton" />)}

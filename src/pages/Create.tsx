@@ -11,19 +11,30 @@ import { useAccount, useLoad, useTitle } from '../lib/hooks'
 
 const types = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 
-/** Shrinks uploads to a 512px WebP so they fit in browser storage. Animated files keep their first frame. */
+/** Images are stored on the blockchain with the coin, so they are shrunk to about 11KB. Animated files keep their first frame. */
+const MAX_IMAGE = 15_000
 async function readImage(file: File): Promise<string> {
   if (!types.includes(file.type)) throw new Error('Use a PNG, JPG, GIF or WebP image')
   if (file.size > config.maxImageMb * 1024 * 1024) throw new Error(`Image must be under ${config.maxImageMb}MB`)
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error('That image could not be read') })
-  const side = Math.min(bitmap.width, bitmap.height), size = Math.min(512, side)
+  const side = Math.min(bitmap.width, bitmap.height), size = Math.min(256, side)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size)
   bitmap.close()
-  return canvas.toDataURL('image/webp', 0.85)
+  for (const width of [size, 192, 128]) {
+    const small = document.createElement('canvas')
+    small.width = small.height = Math.min(width, size)
+    small.getContext('2d')!.drawImage(canvas, 0, 0, small.width, small.height)
+    for (const quality of [0.85, 0.7, 0.5]) {
+      // Browsers without WebP encoding return a PNG, which ignores quality.
+      const url = [small.toDataURL('image/webp', quality), small.toDataURL('image/jpeg', quality)].find((u) => u.length <= MAX_IMAGE)
+      if (url) return url
+    }
+  }
+  throw new Error('That image is too detailed. Try a simpler one.')
 }
-const isUrl = (v: string) => { try { return new URL(v).protocol === 'https:' } catch { return false } }
+const isUrl = (v: string) => { try { return v.length <= 500 && new URL(v).protocol === 'https:' } catch { return false } }
 
 const Fold = ({ title, note, open, children }: { title: string; note: ReactNode; open?: boolean; children: ReactNode }) => (
   <details className="fold" open={open}><summary><span>{title}</span><b className="inline">{note}</b><ChevronDown size={18} aria-hidden="true" /></summary><div>{children}</div></details>
@@ -49,12 +60,12 @@ export default function Create() {
   const [extra, setExtra] = useState('')
   const [buybackVest, setBuybackVest] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('')
   const pair = getPairing(pairing)
   const openingBuy = Number(opening) || 0
   const extraFee = Number(extra) || 0
   const creatorFee = config.creatorFeePercent + extraFee
-  const { data: share = 0 } = useLoad(() => adapter.openingBuyShare(pairing, openingBuy, extraFee), `${pairing}:${openingBuy}:${extraFee}`)
+  const { data: share = 0, error: noPrice } = useLoad(() => adapter.openingBuyShare(pairing, openingBuy, extraFee), `${pairing}:${openingBuy}:${extraFee}`)
 
   const image = upload || (isUrl(imageUrl) ? imageUrl : '')
   const [brokenImage, setBrokenImage] = useState('')
@@ -85,16 +96,16 @@ export default function Create() {
       el?.focus()
       return
     }
-    setBusy(true)
+    setBusy('Launching…')
     try {
       const address = await adapter.launch({
         name: name.trim(), symbol, description: description.trim(), image, pairing, openingBuy, extraFeePercent: extraFee, buybackVest,
         feeRecipient: recipient.trim() || account,
         links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)),
-      })
+      }, setBusy)
       toast(`$${symbol} is live${config.demo ? ' in the demo' : ''}`)
       navigate(`/coin/${address}`)
-    } catch (error) { toast(messageOf(error)); setBusy(false) }
+    } catch (error) { toast(messageOf(error)); setBusy('') }
   }
   const issue = (key: string) => errors[key] && <span className="error" id={`${key}-error`}>{errors[key]}</span>
   const aria = (key: string) => ({ id: key, 'aria-invalid': Boolean(errors[key]), 'aria-describedby': errors[key] ? `${key}-error` : undefined })
@@ -138,7 +149,7 @@ export default function Create() {
               </p>
               <label>Opening buy
                 <span className="field"><input {...aria('opening')} inputMode="decimal" autoComplete="off" placeholder="0" value={opening} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setOpening(v) }} /><PairIcon symbol={pairing} /></span>
-                {issue('opening') || (openingBuy > 0 && <span className="hint">About {rate(share)} of supply. Maximum {config.maxOpeningBuyPercent}%.</span>)}
+                {issue('opening') || (openingBuy > 0 && noPrice && <span className="error">{noPrice}</span>) || (openingBuy > 0 && <span className="hint">About {rate(share)} of supply. Maximum {config.maxOpeningBuyPercent}%.</span>)}
               </label>
               <div>
                 <Fold title="Fee recipient" note={recipient.trim() ? short(recipient.trim()) : account ? `You (${short(account)})` : 'You'}>
@@ -168,7 +179,7 @@ export default function Create() {
                 <div><dt>Launch fee</dt><dd className="inline">{config.launchFee.amount}<PairIcon symbol={config.launchFee.symbol} /></dd></div>
               </dl>
             </section>
-            {account ? <button className="btn large full" disabled={busy}>{busy ? 'Launching…' : 'Launch token'}</button> : <ConnectButton className="btn large full" />}
+            {account ? <button className="btn large full" disabled={Boolean(busy)}>{busy || 'Launch token'}</button> : <ConnectButton className="btn large full" />}
           </aside>
         </div>
       </form>

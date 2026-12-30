@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Footer, Header, Ticker } from './components/Layout'
 import LogoObject from './components/LogoObject'
@@ -8,6 +8,8 @@ import CoinPage from './pages/CoinPage'
 import Create from './pages/Create'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
+
+const Deploy = lazy(() => import('./pages/Deploy'))
 
 function NotFound() {
   useTitle('Page not found')
@@ -28,6 +30,7 @@ export default function App() {
           <Route path="/create" element={<Create />} />
           <Route path="/coin/:address" element={<CoinPage />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/deploy" element={<Suspense><Deploy /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

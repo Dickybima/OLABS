@@ -1,34 +1,42 @@
 # OLABS
 
-Launchpad front end: browse coins, launch one, trade it, claim earnings.
-Set up for X Layer, but not connected to it yet. All coins, balances and trades are simulated in the browser.
+Launchpad for X Layer: launch a coin, trade it against crypto or tokenised stocks, and earn from every trade.
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Network: X Layer
+Without contract addresses the site runs on simulated data. Going live:
 
-Chain 196, gas in OKB. Paired tokens and their contract addresses are in `src/config.ts`.
-Stock tokens (xStocks) rebase on dividends and splits, so pools must use `poolAddress`, the wrapped version.
+1. Open `/deploy` on the site with the wallet that should own the contracts, and confirm two transactions.
+2. Set the `VITE_LAUNCHPAD` and `VITE_ROUTER` values it shows as environment variables in Vercel, and redeploy.
 
-Uniswap v4 on X Layer (from `@uniswap/sdk-core`, bytecode present on chain):
+**The contracts have not been audited.** Get an independent audit before inviting others to put money in.
+xStocks may not be offered to US persons or in restricted countries, and the site does not block anyone by location.
 
-| Contract | Address |
-|---|---|
-| PoolManager | `0x360e68faccca8ca495c1b759fd9eee466db9fb32` |
-| PositionManager | `0xcF1EAFC6928dC385A342E7C6491d371d2871458b` |
-| StateView | `0x76fd297e2d437cd7f76d50f01afe6160f86e9990` |
-| Quoter | `0x8928074ca1b241d8ec02815881c1af11e8bc5219` |
+## How it works
 
-Still to do before real launches:
+- `contracts/src/OlabsLaunchpad.sol` creates each coin (fixed supply of one billion) and puts all of it into a Uniswap v4 pool.
+  No function can take that liquidity out. It splits trading fees between the platform (0.3%) and creator (0.7% plus any extra), and runs buyback and vesting.
+- `contracts/src/OlabsRouter.sol` buys and sells, wrapping stock tokens on the way. It holds nothing between calls.
+- The owner can pause new launches, change the launch fee (at most 1 OKB), treasury and list of pairs. The owner cannot stop trading or reach pools, coins or creators' fees.
+- Image and text are stored on X Layer with the coin, so there is no database or image host.
+- `src/lib/chainAdapter.ts` reads and writes the contracts, `src/lib/wallet.ts` handles wallets, `api/prices.js` supplies USD prices (OKX or CoinGecko, and xStocks).
+- USD figures use today's price of the paired token, including for past trades. The home page lists the newest 200 coins; beyond that, add an indexer.
+- `https://rpc.xlayer.tech` is a shared public endpoint. For real traffic set `VITE_RPC_URL` to your own.
 
-1. Launch contracts (token, pool, fee split, buyback and vesting), tested and audited.
-2. A `LaunchpadAdapter` (`src/lib/types.ts`) that uses them, exported from `src/lib/adapter.ts` in place of `demoAdapter`.
-3. `demo: false` in `src/config.ts`.
+## Contracts
 
-Uploaded images are kept in the browser by the demo; a real adapter needs to store them (for example on IPFS).
+```bash
+cd contracts
+npm install
+npm test
+```
+
+Tests run against a fork of X Layer with the real Uniswap, USD₮0 and xStocks contracts. After changing a contract, run
+`npm run build` there: it also updates the code used by `/deploy`. Fees shown on the site are in `src/config.ts` and must match the contract.
+Pairs are in `src/config.ts` (site) and `contracts/pairs.json` (deployment). Stocks rebase on dividends and splits, so pools hold the wrapped version.
 
 ## Rebranding
 

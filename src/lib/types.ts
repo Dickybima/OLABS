@@ -51,6 +51,18 @@ export interface LaunchInput {
   links: Coin['links']
 }
 
+/** Told what is happening while a transaction is in progress. */
+export type Status = (text: string) => void
+export interface Vesting {
+  canBuyback: boolean
+  /** Creator fees waiting for the next buyback. */
+  potUsd: number
+  /** The connected account's coins: still vesting, and ready to release. */
+  locked: number
+  ready: number
+  ids: number[]
+}
+
 export interface Portfolio {
   /** Paired-asset balances, by symbol. */
   assets: Record<string, number>
@@ -67,7 +79,9 @@ export interface Portfolio {
 export interface LaunchpadAdapter {
   subscribe(onChange: () => void): () => void
   account(): string | null
-  connect(): Promise<string>
+  /** Wallets found in this browser, when there is a choice to make. */
+  wallets?(): { id: string; name: string; icon?: string }[]
+  connect(wallet?: string): Promise<string>
   disconnect(): Promise<void>
   stats(): Promise<Stats>
   listCoins(): Promise<Coin[]>
@@ -79,7 +93,11 @@ export interface LaunchpadAdapter {
   /** Share of supply (0-100) an opening buy would get. */
   openingBuyShare(pairing: string, amount: number, extraFeePercent: number): Promise<number>
   quote(coin: string, side: Trade['side'], amount: number): Promise<Quote>
-  swap(coin: string, side: Trade['side'], amount: number): Promise<Trade>
-  launch(input: LaunchInput): Promise<string>
-  claim(): Promise<number>
+  /** `expected` is the quote the person saw; the trade fails if it would do much worse. */
+  swap(coin: string, side: Trade['side'], amount: number, expected: number, onStatus?: Status): Promise<Trade>
+  launch(input: LaunchInput, onStatus?: Status): Promise<string>
+  claim(onStatus?: Status): Promise<number>
+  vesting?(coin: string): Promise<Vesting>
+  buyback?(coin: string, onStatus?: Status): Promise<void>
+  release?(coin: string, ids: number[], onStatus?: Status): Promise<void>
 }

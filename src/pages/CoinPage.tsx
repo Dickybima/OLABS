@@ -25,8 +25,9 @@ function TradeBox({ coin }: { coin: Coin }) {
   const [side, setSide] = useState<'buy' | 'sell'>('buy')
   const [text, setText] = useState('')
   const [quote, setQuote] = useState<Quote | null>(null)
-  const [busy, setBusy] = useState(false)
-  const { data: wallet } = useLoad(() => adapter.portfolio(), 'portfolio')
+  const [busy, setBusy] = useState('')
+  const [quoteError, setQuoteError] = useState('')
+  const { data: wallet } = useLoad(() => adapter.portfolio(), `portfolio:${account}`)
   const buying = side === 'buy'
   const unit = buying ? coin.pairing : coin.symbol
   const balance = account ? (buying ? wallet?.assets[coin.pairing] : wallet?.coins[coin.address]) ?? 0 : 0
@@ -35,18 +36,21 @@ function TradeBox({ coin }: { coin: Coin }) {
   useEffect(() => {
     let active = true
     setQuote(null)
-    if (valid) adapter.quote(coin.address, side, value).then((q) => active && setQuote(q), () => {})
-    return () => { active = false }
+    setQuoteError('')
+    // Wait for typing to stop before asking the network.
+    const timer = valid ? setTimeout(() => adapter.quote(coin.address, side, value).then((q) => active && setQuote(q), (e) => active && setQuoteError(messageOf(e))), config.demo ? 0 : 250) : 0
+    return () => { active = false; clearTimeout(timer) }
   }, [coin.address, coin.priceUsd, side, valid, value])
   const tooMuch = account !== null && valid && value > balance
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setBusy(true)
+    if (!quote || busy) return
+    setBusy('Confirming…')
     try {
-      const t = await adapter.swap(coin.address, side, value)
+      const t = await adapter.swap(coin.address, side, value, quote.out, setBusy)
       toast(`${buying ? 'Bought' : 'Sold'} ${amount(t.tokens)} ${coin.symbol}`)
       setText('')
-    } catch (error) { toast(messageOf(error)) } finally { setBusy(false) }
+    } catch (error) { toast(messageOf(error)) } finally { setBusy('') }
   }
   return (
     <form className="panel trade" onSubmit={submit}>
@@ -63,12 +67,39 @@ function TradeBox({ coin }: { coin: Coin }) {
       <dl className="lines" id="trade-help">
         <div><dt>You receive</dt><dd><b>{quote ? `${amount(quote.out)} ${buying ? coin.symbol : coin.pairing}` : '–'}</b></dd></div>
         <div><dt>Price impact</dt><dd className={quote && quote.priceImpact > 10 ? 'down' : ''}>{quote ? `${quote.priceImpact.toFixed(2)}%` : '–'}</dd></div>
+        {quote && !config.demo && <div><dt>Least you get</dt><dd>{amount(quote.out * (1 - config.slippagePercent / 100))}</dd></div>}
         <div><dt>Fee ({rate(coin.creatorFeePercent + config.platformFeePercent)})</dt><dd>{quote ? `${amount(quote.feePaid)} ${coin.pairing}` : '–'}</dd></div>
       </dl>
+      {quoteError && <p className="error">{quoteError}</p>}
       {account
-        ? <button className="btn large full" disabled={!valid || tooMuch || busy}>{busy ? 'Confirming…' : tooMuch ? `Not enough ${unit}` : `${buying ? 'Buy' : 'Sell'} ${coin.symbol}`}</button>
+        ? <button className="btn large full" disabled={!valid || tooMuch || !quote || Boolean(busy)}>{busy ? busy : tooMuch ? `Not enough ${unit}` : `${buying ? 'Buy' : 'Sell'} ${coin.symbol}`}</button>
         : <ConnectButton className="btn large full" />}
     </form>
+  )
+}
+
+/** For the fee recipient of a buyback coin, and anyone with coins still vesting. */
+function VestingBox({ coin }: { coin: Coin }) {
+  const account = useAccount()
+  const toast = useToast()
+  const [busy, setBusy] = useState('')
+  const { data: v } = useLoad(async () => adapter.vesting?.(coin.address), `${coin.address}:${account}`)
+  if (!v || !(v.canBuyback || v.locked || v.ready)) return null
+  const run = async (work: (say: (t: string) => void) => Promise<void>, done: string) => {
+    setBusy('Confirming…')
+    try { await work(setBusy); toast(done) } catch (e) { toast(messageOf(e)) } finally { setBusy('') }
+  }
+  return (
+    <section className="panel stack">
+      <h2>Buyback &amp; vest</h2>
+      <dl className="lines">
+        {v.canBuyback && <div><dt>Fees ready to buy back</dt><dd>{usd(v.potUsd)}</dd></div>}
+        <div><dt>Vesting</dt><dd>{amount(v.locked)} {coin.symbol}</dd></div>
+        <div><dt>Ready to release</dt><dd>{amount(v.ready)} {coin.symbol}</dd></div>
+      </dl>
+      {v.canBuyback && <button type="button" className="btn full" disabled={!v.potUsd || Boolean(busy)} onClick={() => run((say) => adapter.buyback!(coin.address, say), 'Bought back and vesting')}>{busy || 'Buy back now'}</button>}
+      {v.ready > 0 && <button type="button" className="btn outline full" disabled={Boolean(busy)} onClick={() => run((say) => adapter.release!(coin.address, v.ids, say), 'Coins released')}>Release coins</button>}
+    </section>
   )
 }
 
@@ -76,13 +107,14 @@ export default function CoinPage() {
   const { address = '' } = useParams()
   const [range, setRange] = useState<Range>('24H')
   const [tab, setTab] = useState<'activity' | 'holders'>('activity')
-  const { data: coin, error } = useLoad(() => adapter.getCoin(address), address)
+  const { data: coin, error, reload } = useLoad(() => adapter.getCoin(address), address)
   const id = coin?.address ?? ''
   const history = useLoad(async () => (id ? adapter.priceHistory(id, range) : []), `${id}:${range}`)
   const trades = useLoad(async () => (id ? adapter.recentTrades(id) : []), id)
   const holders = useLoad(async () => (id ? adapter.holders(id) : []), id)
   useTitle(coin ? `$${coin.symbol}` : 'Coin')
-  if (coin === null || error) return <main className="wrap empty tall"><h1>Coin not found</h1><p className="muted">Check the address, or browse all coins.</p><Link className="btn" to="/">Browse coins</Link></main>
+  if (error) return <main className="wrap empty tall"><h1>Unable to load this coin</h1><p className="muted">{error}</p><button type="button" className="btn" onClick={reload}>Try again</button></main>
+  if (coin === null) return <main className="wrap empty tall"><h1>Coin not found</h1><p className="muted">Check the address, or browse all coins.</p><Link className="btn" to="/">Browse coins</Link></main>
   if (!coin) return <main className="wrap coin-layout"><div className="panel skeleton tall" /><div className="panel skeleton" /></main>
   const links = [['Website', coin.links.website], ['X', coin.links.x], ['Telegram', coin.links.telegram]].filter((l): l is [string, string] => Boolean(l[1]))
   return (
@@ -121,6 +153,7 @@ export default function CoinPage() {
       </div>
       <aside className="stack">
         <TradeBox key={coin.address} coin={coin} />
+        <VestingBox coin={coin} />
         <section className="panel">
           <h2>About</h2>
           {coin.description && <p className="about">{coin.description}</p>}
