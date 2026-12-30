@@ -24,7 +24,7 @@ const DocsEn = () => (
     <p>The whole supply goes into a Uniswap v4 pool when the coin launches. The contract has no function to take that liquidity out, for the creator or for {brand}.</p>
     <h2>Fees</h2>
     <p>The creator sets a fee on every trade, from {rate(minFee)} to {rate(minFee + config.maxExtraFeePercent)}. It cannot be changed after launch. {brand} takes {rate(config.platformFeePercent)} of the trade out of that fee, and the creator gets the rest. With a {rate(minFee)} fee, the creator gets {rate(config.creatorFeePercent)}.</p>
-    <p>Creators claim what they have earned on their <Link to="/profile">profile</Link>.</p>
+    <p>The creator can have the fees paid to another wallet, set at launch. Whoever receives them claims them on their <Link to="/profile">profile</Link>. Fees on buys are paid in the pair token, and fees on sells in the coin itself.</p>
     <h2>Buyback and vest</h2>
     <p>If this is on, the creator’s fees are not paid out. The fee recipient can use them to buy the coin back, and the coins bought are released to them over {config.vestingLabel}.</p>
     <h2>Trading</h2>
@@ -38,7 +38,7 @@ const DocsEn = () => (
         <li>Router: <Out href={explorerUrl(config.contracts.router)}><code>{config.contracts.router}</code></Out></li>
       </ul>
     )}
-    <p>The contracts have not been independently audited. The owner can pause new launches, set a launch fee, and change the list of pairs. The owner cannot stop trading, or take coins, liquidity or creators’ fees.</p>
+    <p>The contracts have not been independently audited. They cannot be upgraded. The owner can pause new launches, set a launch fee of up to 1 OKB, change the list of pairs, and choose the wallet that receives {brand}’s fees. The owner cannot stop trading, or take coins, liquidity or creators’ fees.</p>
   </Page>
 )
 
@@ -73,6 +73,8 @@ const TermsEn = () => (
     <p>The site is provided as it is, without warranties of any kind. As far as the law allows, {brand} is not liable for losses from using the site, the contracts or any coin.</p>
     <h2>Changes</h2>
     <p>These terms may change. The date above shows the latest version.</p>
+    <h2>Contact</h2>
+    <p>Reach us on X at <Out href={config.twitter}>@olabsdotfun</Out>.</p>
   </Page>
 )
 
@@ -82,17 +84,20 @@ const PrivacyEn = () => (
     <h2>What is public</h2>
     <p>Launches and trades are recorded on {network.name}: your wallet address, amounts and times, and any image, text and links you add to a coin. Anyone can see them, and nobody can delete them, including {brand}. Do not put personal information in a coin.</p>
     <h2>What stays in your browser</h2>
-    <p>The site saves your language, your light or dark theme and which wallet you last used{config.demo && ', along with your simulated coins and trades'}. Clear the site’s data in your browser to remove this. {brand} does not use advertising or analytics cookies.</p>
+    <p>The site saves your language, your light or dark theme and the wallet you last used{config.demo && ', along with your simulated coins and trades'}. Privy also saves what it needs to keep you connected, and sets security cookies on its own domain. Clear the site’s data in your browser to remove what is saved here. {brand} does not use advertising or analytics cookies.</p>
     <h2>Who else receives data</h2>
     <ul>
       <li>Vercel hosts the site and handles technical data such as your IP address.</li>
-      <li>Privy runs wallet connections and email sign-in. It receives your IP address and, if you sign in with it, your email and the address of the wallet it makes for you.</li>
+      <li>Privy runs wallet connections and email sign-in. It receives your IP address, and may receive the address of a wallet you connect. If you sign in with your email, it receives that email and holds the wallet it makes for you. See <Out href="https://www.privy.io/privacy-policy">Privy’s privacy policy</Out>.</li>
+      <li>WalletConnect provides the list of wallets and links phone wallets to the site. It receives your IP address.</li>
       <li>The {network.name} network endpoint receives your IP address and the wallet addresses being looked up.</li>
       <li>Some coins use an image from another website. That website receives your IP address when the image loads.</li>
       <li>Your wallet app and any site you open from here have their own privacy policies.</li>
     </ul>
     <h2>Changes</h2>
     <p>This policy may change. The date above shows the latest version.</p>
+    <h2>Contact</h2>
+    <p>Reach us on X at <Out href={config.twitter}>@olabsdotfun</Out>. We will never ask for your private key or seed phrase.</p>
   </Page>
 )
 
