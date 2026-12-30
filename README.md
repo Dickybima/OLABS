@@ -20,7 +20,7 @@ xStocks may not be offered to US persons or in restricted countries, and the sit
 - `contracts/src/OlabsLaunchpad.sol` creates each coin (fixed supply of one billion) and puts all of it into a Uniswap v4 pool.
   No function can take that liquidity out. It splits trading fees between the platform (0.3%) and creator (0.7% plus any extra), and runs buyback and vesting.
 - `contracts/src/OlabsRouter.sol` buys and sells, wrapping stock tokens on the way. It holds nothing between calls.
-- The owner can pause new launches, change the launch fee (at most 1 OKB), treasury and list of pairs. The owner cannot stop trading or reach pools, coins or creators' fees.
+- The owner can pause new launches, set a launch fee (none by default, at most 1 OKB), treasury and list of pairs. The owner cannot stop trading or reach pools, coins or creators' fees.
 - Image and text are stored on X Layer with the coin, so there is no database or image host.
 - `src/lib/chainAdapter.ts` reads and writes the contracts, `src/lib/wallet.ts` handles wallets, `api/prices.js` supplies USD prices (OKX or CoinGecko, and xStocks).
 - USD figures use today's price of the paired token, including for past trades. The home page lists the newest 200 coins; beyond that, add an indexer.

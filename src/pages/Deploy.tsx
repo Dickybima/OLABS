@@ -61,7 +61,7 @@ export default function Deploy() {
     <main className="wrap stack page deploy">
       <h1>Deploy {config.brand}</h1>
       <section className="panel stack">
-        <p>This puts the {config.brand} contracts on {config.network.name}. The wallet you use becomes the owner and receives the {config.platformFeePercent}% platform fee and the launch fees.</p>
+        <p>This puts the {config.brand} contracts on {config.network.name}. The wallet you use becomes the owner and receives the {config.platformFeePercent}% platform fee from every trade. Launching a coin is free apart from network fees.</p>
         <ol>
           <li>Use a wallet you control and have backed up. Ownership cannot be recovered if you lose it.</li>
           <li>Keep a little OKB in it for network fees.</li>

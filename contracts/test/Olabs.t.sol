@@ -128,6 +128,21 @@ contract OlabsForkTest is Base, IUnlockCallback {
         pad.launch{value: FEE + 1 ether}(p);
     }
 
+    function test_noLaunchFee() public {
+        vm.prank(owner);
+        pad.setLaunchFee(0);
+        uint256 before = alice.balance;
+        vm.prank(alice);
+        (address coin,) = pad.launch(_params(OKB));
+        assertEq(alice.balance, before);
+        assertEq(pad.owed(treasury, OKB), 0);
+        // A 1% fee is still split 0.3 / 0.7.
+        _buy(bob, coin, 100 ether);
+        pad.collect(coin);
+        assertApproxEqAbs(pad.owed(treasury, OKB), 0.3 ether, 2);
+        assertApproxEqAbs(pad.owed(alice, OKB), 0.7 ether, 2);
+    }
+
     function test_extraFeeGoesToCreator() public {
         OlabsLaunchpad.LaunchParams memory p = _params(USDT);
         p.extraFee = 50_000;

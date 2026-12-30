@@ -30,7 +30,7 @@ export const config = {
   totalSupply: 1_000_000_000,
   startingMarketCapUsd: 7_500,
   /** Shown to users. The amount charged is set in the contract, as are the fees below. */
-  launchFee: { amount: 0.01, symbol: 'OKB' },
+  launchFee: { amount: 0, symbol: 'OKB' },
   /** Trading fee = creator fee + platform fee + whatever extra the creator adds. */
   creatorFeePercent: 0.7,
   platformFeePercent: 0.3,

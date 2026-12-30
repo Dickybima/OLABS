@@ -1,6 +1,6 @@
 {
   "poolManager": "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
-  "launchFeeWei": 10000000000000000,
+  "launchFeeWei": 0,
   "pairs": [
     "0x0000000000000000000000000000000000000000",
     "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",

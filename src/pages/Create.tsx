@@ -41,6 +41,9 @@ const Fold = ({ title, note, open, children }: { title: string; note: ReactNode;
 )
 const decimal = (text: string) => { const v = text.replace(',', '.'); return /^\d*\.?\d*$/.test(v) ? v : null }
 
+/** What traders pay at least: the platform's cut plus the creator's minimum. */
+const baseFee = config.creatorFeePercent + config.platformFeePercent
+
 export default function Create() {
   useTitle('Launch your coin')
   const account = useAccount()
@@ -57,21 +60,21 @@ export default function Create() {
   const [links, setLinks] = useState({ website: '', x: '', telegram: '' })
   const [opening, setOpening] = useState('')
   const [recipient, setRecipient] = useState('')
-  const [extra, setExtra] = useState('')
+  const [feeText, setFeeText] = useState(String(baseFee))
   const [buybackVest, setBuybackVest] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState('')
   const pair = getPairing(pairing)
   const openingBuy = Number(opening) || 0
-  const extraFee = Number(extra) || 0
-  const creatorFee = config.creatorFeePercent + extraFee
+  const fee = feeText ? Number(feeText) || 0 : baseFee
+  const extraFee = Math.max(0, Number((fee - baseFee).toFixed(4)))
   const { data: share = 0, error: noPrice } = useLoad(() => adapter.openingBuyShare(pairing, openingBuy, extraFee), `${pairing}:${openingBuy}:${extraFee}`)
 
   const image = upload || (isUrl(imageUrl) ? imageUrl : '')
   const [brokenImage, setBrokenImage] = useState('')
   useEffect(() => { if (image && errors.image) setErrors(({ image: _, ...rest }) => rest) }, [image, errors.image])
 
-  useEffect(() => setErrors(({ recipient: _r, opening: _o, extra: _e, ...rest }) => rest), [recipient, opening, extra, pairing])
+  useEffect(() => setErrors(({ recipient: _r, opening: _o, fee: _f, ...rest }) => rest), [recipient, opening, feeText, pairing])
 
   const take = async (f?: File) => {
     if (!f) return
@@ -87,7 +90,7 @@ export default function Create() {
     for (const [k, v] of Object.entries(links)) if (v.trim() && !isUrl(v.trim())) bad[k] = 'Enter a full https:// link'
     if (share > config.maxOpeningBuyPercent) bad.opening = `The opening buy can take at most ${config.maxOpeningBuyPercent}% of supply`
     if (recipient.trim() && !isAddress(recipient)) bad.recipient = 'Enter a valid wallet address'
-    if (extraFee > config.maxExtraFeePercent) bad.extra = `The extra fee can be at most ${config.maxExtraFeePercent}%`
+    if (fee < baseFee || extraFee > config.maxExtraFeePercent) bad.fee = `Set a fee from ${rate(baseFee)} to ${rate(baseFee + config.maxExtraFeePercent)}`
     setErrors(bad)
     const first = Object.keys(bad)[0]
     if (first) {
@@ -155,11 +158,11 @@ export default function Create() {
                 <Fold title="Fee recipient" note={recipient.trim() ? short(recipient.trim()) : account ? `You (${short(account)})` : 'You'}>
                   <label>Wallet address<span className="field"><input {...aria('recipient')} autoComplete="off" placeholder="Leave empty to use your wallet" value={recipient} onChange={(e) => setRecipient(e.target.value)} /></span>{issue('recipient')}</label>
                 </Fold>
-                <Fold title="Creator fee" note={rate(creatorFee)} open>
-                  <label>Extra fee<span className="field"><input {...aria('extra')} inputMode="decimal" autoComplete="off" placeholder="0" value={extra} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setExtra(v) }} /><span className="muted">%</span></span>{issue('extra')}</label>
+                <Fold title="Creator fee" note={rate(fee)} open>
+                  <label>Fee on every trade<span className="field"><input {...aria('fee')} inputMode="decimal" autoComplete="off" placeholder={String(baseFee)} value={feeText} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setFeeText(v) }} /><span className="muted">%</span></span>{issue('fee')}</label>
                   <dl className="lines fees">
-                    <div><dt>{config.brand} fee</dt><dd>{rate(config.platformFeePercent)}</dd></div>
-                    <div><dt>Total trading fee</dt><dd>{rate(creatorFee + config.platformFeePercent)}</dd></div>
+                    <div><dt>{config.brand} cut</dt><dd>{rate(config.platformFeePercent)}</dd></div>
+                    <div><dt>{recipient.trim() ? 'Recipient gets' : 'You get'}</dt><dd>{rate(Math.max(0, fee - config.platformFeePercent))}</dd></div>
                   </dl>
                 </Fold>
               </div>
@@ -176,7 +179,7 @@ export default function Create() {
                 <div><dt>Network</dt><dd>{config.network.name}</dd></div>
                 <div><dt>Trading pair</dt><dd className="inline"><PairIcon symbol={pairing} />{pairing}</dd></div>
                 <div><dt>Opening market cap</dt><dd>{usd(config.startingMarketCapUsd)}</dd></div>
-                <div><dt>Launch fee</dt><dd className="inline">{config.launchFee.amount}<PairIcon symbol={config.launchFee.symbol} /></dd></div>
+                <div><dt>Launch fee</dt><dd className="inline">{config.launchFee.amount ? <>{config.launchFee.amount}<PairIcon symbol={config.launchFee.symbol} /></> : 'Gas only'}</dd></div>
               </dl>
             </section>
             {account ? <button className="btn large full" disabled={Boolean(busy)}>{busy || 'Launch token'}</button> : <ConnectButton className="btn large full" />}
