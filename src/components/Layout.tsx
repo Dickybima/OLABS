@@ -106,6 +106,10 @@ export function Footer() {
           <Moon size={16} /><Sun size={16} /><span className="knob">{dark ? <Moon size={16} /> : <Sun size={16} />}</span>
         </button>
         <span className="muted">{config.demo ? 'Preview build. Coins, balances and trades are simulated.' : `© ${config.brand}`}</span>
+        <nav className="footer-links" aria-label="Footer">
+          <Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/docs">Docs</Link>
+          {config.twitter && <a href={config.twitter} target="_blank" rel="noopener noreferrer">Twitter</a>}
+        </nav>
         <span className="built">Built on <b>{config.network.name}</b></span>
       </div>
     </footer>

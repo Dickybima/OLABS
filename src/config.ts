@@ -23,6 +23,8 @@ const contracts = { launchpad: env.VITE_LAUNCHPAD ?? '', router: env.VITE_ROUTER
 
 export const config = {
   brand: 'OLABS',
+  /** Full link to the X (Twitter) profile. The footer link appears once this is set. */
+  twitter: '',
   network: { name: 'X Layer', chainId: 196, rpcUrl: env.VITE_RPC_URL ?? 'https://rpc.xlayer.tech', explorer: 'https://www.oklink.com/x-layer' },
   contracts,
   uniswap: { poolManager: '0x360e68faccca8ca495c1b759fd9eee466db9fb32', quoter: '0x8928074ca1b241d8ec02815881c1af11e8bc5219', stateView: '0x76fd297e2d437cd7f76d50f01afe6160f86e9990' },
