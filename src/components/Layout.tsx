@@ -7,27 +7,33 @@ import { short, usd } from '../lib/format'
 import { useAccount, useLoad } from '../lib/hooks'
 import { CoinImage, ConnectButton } from './Bits'
 
-export const Logo = () => (
-  <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-    <circle cx="14" cy="18" r="9" fill="none" stroke="currentColor" strokeWidth="6" /><circle cx="27" cy="5" r="4" fill="currentColor" />
+/** The OLABS mark: three linked nodes. Drawn in the current text colour. */
+export const Logo = ({ size = 34 }: { size?: number }) => (
+  <svg viewBox="230 222 800 800" width={size} height={size} fill="currentColor" aria-hidden="true">
+    <path d="M358 492L900 392L649 852Z" fill="none" stroke="currentColor" strokeWidth="41" />
+    <circle cx="358" cy="492" r="107" /><circle cx="900" cy="392" r="109" /><circle cx="649" cy="852" r="109" />
   </svg>
 )
 
+const nodes = [[358, 492, 107], [900, 392, 109], [649, 852, 109]]
+
 /** Large rendered version of the logo behind the page header. */
-export const Ring = () => (
-  <svg className="ring" viewBox="0 0 600 560" aria-hidden="true">
+export const LogoObject = () => (
+  <svg className="logo-object" viewBox="230 262 800 720" aria-hidden="true">
     <defs>
-      <linearGradient id="r1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="var(--ring-hi)" /><stop offset=".55" stopColor="var(--ring-mid)" /><stop offset="1" stopColor="var(--ring-lo)" /></linearGradient>
-      <linearGradient id="r2" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stopColor="var(--ring-hi)" /><stop offset="1" stopColor="var(--ring-lo)" /></linearGradient>
-      <radialGradient id="r3" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="var(--ring-hi)" /><stop offset="1" stopColor="var(--ring-lo)" /></radialGradient>
+      <radialGradient id="node" cx=".34" cy=".28" r=".78"><stop offset="0" stopColor="var(--obj-hi)" /><stop offset=".5" stopColor="var(--obj-mid)" /><stop offset="1" stopColor="var(--obj-lo)" /></radialGradient>
     </defs>
-    <g transform="rotate(-24 300 260)">
-      <ellipse cx="300" cy="284" rx="214" ry="176" fill="none" stroke="var(--ring-lo)" strokeWidth="112" />
-      <ellipse cx="300" cy="260" rx="214" ry="176" fill="none" stroke="url(#r1)" strokeWidth="112" />
-      <ellipse cx="300" cy="260" rx="160" ry="122" fill="none" stroke="url(#r2)" strokeWidth="5" />
-      <ellipse cx="300" cy="260" rx="268" ry="230" fill="none" stroke="var(--ring-hi)" strokeWidth="3" />
-    </g>
-    <circle cx="545" cy="70" r="58" fill="url(#r3)" />
+    {nodes.map(([x, y], i) => {
+      const [x2, y2] = nodes[(i + 1) % 3]
+      return (
+        <g key={i} strokeLinecap="round">
+          <line x1={x} y1={y} x2={x2} y2={y2} stroke="var(--obj-lo)" strokeWidth="44" />
+          <line x1={x - 3} y1={y - 5} x2={x2 - 3} y2={y2 - 5} stroke="var(--obj-mid)" strokeWidth="28" />
+          <line x1={x - 5} y1={y - 9} x2={x2 - 5} y2={y2 - 9} stroke="var(--obj-hi)" strokeWidth="8" />
+        </g>
+      )
+    })}
+    {nodes.map(([cx, cy, r]) => <circle key={cx} cx={cx} cy={cy} r={r} fill="url(#node)" />)}
   </svg>
 )
 
@@ -96,7 +102,7 @@ export function Header() {
   const account = useAccount()
   return (
     <header className="header wrap">
-      <Link to="/" className="logo" aria-label={`${config.brand} home`}><Logo /></Link>
+      <Link to="/" className="logo" aria-label={`${config.brand} home`}><Logo /><span>{config.brand}</span></Link>
       <SearchBox />
       <nav aria-label="Main">
         <Link className="btn" to="/create">Launch</Link>

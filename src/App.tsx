@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
-import { Footer, Header, Ring, Ticker } from './components/Layout'
+import { Footer, Header, LogoObject, Ticker } from './components/Layout'
 import { ToastProvider } from './components/Toast'
 import { useTitle } from './lib/hooks'
 import CoinPage from './pages/CoinPage'
@@ -20,7 +20,7 @@ export default function App() {
     <ToastProvider>
       <Ticker />
       <div className="stage">
-        <Ring />
+        <LogoObject />
         <Header />
         <Routes>
           <Route path="/" element={<Home />} />

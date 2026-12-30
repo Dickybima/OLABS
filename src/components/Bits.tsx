@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getPairing } from '../config'
 import { adapter } from '../lib/adapter'
 import { count, percent, usd } from '../lib/format'
 import { useAccount } from '../lib/hooks'
 import type { Coin } from '../lib/types'
 import { messageOf, useToast } from './Toast'
 
-const palettes = [['#1747ff', '#ffd23f', '#f4f1ea'], ['#ff6b4a', '#1d1d2b', '#ffe3d3'], ['#0c8f6a', '#f7c8dd', '#eaf6ef'], ['#7a3ff2', '#c8f560', '#efe9ff'], ['#f2a900', '#17324d', '#fff4d6'], ['#d92f6a', '#9fd8ff', '#ffe9f0']]
+const palettes = [['#111111', '#8c8c8c', '#e9e9e9'], ['#f5f5f5', '#7a7a7a', '#1f1f1f'], ['#2b2b2b', '#ffffff', '#a8a8a8'], ['#ffffff', '#111111', '#6b6b6b'], ['#c4c4c4', '#ffffff', '#333333'], ['#555555', '#111111', '#d6d6d6']]
 
 /** Coin image, or a geometric placeholder derived from its address. */
 export function CoinImage({ image, seed, name }: { image?: string; seed: string; name: string }) {
@@ -32,7 +31,7 @@ export function CoinImage({ image, seed, name }: { image?: string; seed: string;
 }
 
 export const PairIcon = ({ symbol }: { symbol: string }) => (
-  <span className="pair-icon" style={{ background: getPairing(symbol).color }} aria-hidden="true">{symbol[0]}</span>
+  <span className="pair-icon" aria-hidden="true">{symbol[0]}</span>
 )
 
 export const Change = ({ value }: { value: number | null }) =>

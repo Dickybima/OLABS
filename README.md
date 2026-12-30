@@ -18,4 +18,4 @@ Uploaded images are kept in the browser by the demo; a real adapter needs to sto
 
 ## Rebranding
 
-Name: `src/config.ts`. Colours: the variables at the top of `src/styles.css`. Logo: `Logo` and `Ring` in `src/components/Layout.tsx`, plus `public/favicon.svg`.
+Name: `src/config.ts`. Colours: the variables at the top of `src/styles.css`. Logo: `Logo` and `LogoObject` in `src/components/Layout.tsx`, plus `public/favicon.svg`.
