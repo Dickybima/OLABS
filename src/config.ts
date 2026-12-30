@@ -24,7 +24,7 @@ const contracts = { launchpad: env.VITE_LAUNCHPAD ?? '', router: env.VITE_ROUTER
 export const config = {
   brand: 'OLABS',
   /** Full link to the X (Twitter) profile. The footer link appears once this is set. */
-  twitter: '',
+  twitter: 'https://x.com/olabsdotfun',
   network: { name: 'X Layer', chainId: 196, rpcUrl: env.VITE_RPC_URL ?? 'https://rpc.xlayer.tech', explorer: 'https://www.oklink.com/x-layer' },
   contracts,
   /** Coins left out of lists, search, the ticker and totals. They still open by direct link, so holders can sell. */

@@ -122,7 +122,7 @@ export function Footer() {
         <span className="muted">{config.demo ? t('Preview build. Coins, balances and trades are simulated.') : `© ${config.brand}`}</span>
         <nav className="footer-links" aria-label={t('Footer')}>
           <Link to="/terms">{t('Terms')}</Link><Link to="/privacy">{t('Privacy')}</Link><Link to="/docs">{t('Docs')}</Link>
-          {config.twitter && <a href={config.twitter} target="_blank" rel="noopener noreferrer">Twitter</a>}
+          {config.twitter && <a href={config.twitter} target="_blank" rel="noopener noreferrer" aria-label={`${config.brand} X`}>X</a>}
         </nav>
         <span className="built">{t('Built on')} <b>{config.network.name}</b></span>
       </div>
