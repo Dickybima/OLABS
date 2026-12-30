@@ -41,3 +41,7 @@ Pairs are in `src/config.ts` (site) and `contracts/pairs.json` (deployment). Sto
 ## Rebranding
 
 Name: `src/config.ts`. Colours: the variables at the top of `src/styles.css`. Logo: `Logo` in `src/components/Layout.tsx`, the spinning version in `src/components/LogoObject.tsx`, plus `public/favicon.svg`.
+
+## Languages
+
+The site is in English and Chinese. Text is written in English as `t('…')`, and the Chinese for each piece is in `src/lib/i18n.ts`; a missing translation fails the build. The Chinese docs, terms and privacy pages are in `src/pages/InfoZh.tsx`, so change them together with `src/pages/Info.tsx`.
