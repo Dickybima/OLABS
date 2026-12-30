@@ -1,0 +1,36 @@
+import { useEffect } from 'react'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { Footer, Header, Ring, Ticker } from './components/Layout'
+import { ToastProvider } from './components/Toast'
+import { useTitle } from './lib/hooks'
+import CoinPage from './pages/CoinPage'
+import Create from './pages/Create'
+import Home from './pages/Home'
+import Profile from './pages/Profile'
+
+function NotFound() {
+  useTitle('Page not found')
+  return <main className="wrap empty tall"><h1>Page not found</h1><Link className="btn" to="/">Back to coins</Link></main>
+}
+
+export default function App() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return (
+    <ToastProvider>
+      <Ticker />
+      <div className="stage">
+        <Ring />
+        <Header />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/create" element={<Create />} />
+          <Route path="/coin/:address" element={<CoinPage />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
+      <Footer />
+    </ToastProvider>
+  )
+}

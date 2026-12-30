@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getPairing } from '../config'
+import { adapter } from '../lib/adapter'
+import { count, percent, usd } from '../lib/format'
+import { useAccount } from '../lib/hooks'
+import type { Coin } from '../lib/types'
+import { messageOf, useToast } from './Toast'
+
+const palettes = [['#1747ff', '#ffd23f', '#f4f1ea'], ['#ff6b4a', '#1d1d2b', '#ffe3d3'], ['#0c8f6a', '#f7c8dd', '#eaf6ef'], ['#7a3ff2', '#c8f560', '#efe9ff'], ['#f2a900', '#17324d', '#fff4d6'], ['#d92f6a', '#9fd8ff', '#ffe9f0']]
+
+/** Coin image, or a geometric placeholder derived from its address. */
+export function CoinImage({ image, seed, name }: { image?: string; seed: string; name: string }) {
+  const [broken, setBroken] = useState<string>()
+  if (image && image !== broken) return <img className="coin-img" src={image} alt={name} loading="lazy" onError={() => setBroken(image)} />
+  let h = 7
+  for (const ch of seed) h = (h * 33 + ch.charCodeAt(0)) >>> 0
+  const [a, b, bg] = palettes[h % palettes.length]
+  const cell = (i: number) => {
+    const x = (i % 2) * 40, y = Math.floor(i / 2) * 40, kind = (h >>> (i * 4 + 3)) % 4, turn = ((h >>> (i * 3 + 5)) % 4) * 90
+    const fill = i % 3 ? a : b
+    return (
+      <g key={i} transform={`translate(${x} ${y}) rotate(${turn} 20 20)`}>
+        {kind === 0 && <circle cx="20" cy="20" r="20" fill={fill} />}
+        {kind === 1 && <path d="M0 0A40 40 0 0 1 40 40H0Z" fill={fill} />}
+        {kind === 2 && <path d="M0 0H40V20A20 20 0 0 1 0 20Z" fill={fill} />}
+        {kind === 3 && <><rect width="40" height="40" fill={fill} /><circle cx="20" cy="20" r="9" fill={bg} /></>}
+      </g>
+    )
+  }
+  return <svg className="coin-img" viewBox="0 0 80 80" role="img" aria-label={name}><rect width="80" height="80" fill={bg} />{[0, 1, 2, 3].map(cell)}</svg>
+}
+
+export const PairIcon = ({ symbol }: { symbol: string }) => (
+  <span className="pair-icon" style={{ background: getPairing(symbol).color }} aria-hidden="true">{symbol[0]}</span>
+)
+
+export const Change = ({ value }: { value: number | null }) =>
+  value === null ? <span className="muted">New</span> : <span className={value >= 0 ? 'up' : 'down'}>{percent(value)}</span>
+
+export const CoinCard = ({ coin }: { coin: Coin }) => (
+  <Link className="coin-card" to={`/coin/${coin.address}`}>
+    <CoinImage image={coin.image} seed={coin.address} name="" />
+    <div className="coin-card-body">
+      <div className="row"><strong className="clip">{coin.name}</strong><Change value={coin.change24h} /></div>
+      <span className="muted clip">${coin.symbol}</span>
+      <dl className="mini">
+        <div><dt>Market cap</dt><dd>{usd(coin.marketCapUsd)}</dd></div>
+        <div><dt>24h volume</dt><dd>{usd(coin.volume24hUsd)}</dd></div>
+        <div><dt>Holders</dt><dd>{count(coin.holders)}</dd></div>
+      </dl>
+    </div>
+  </Link>
+)
+
+export function ConnectButton({ className = 'btn dark' }: { className?: string }) {
+  const account = useAccount()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  if (account) return null
+  const connect = async () => {
+    setBusy(true)
+    try { await adapter.connect() } catch (e) { toast(messageOf(e)) } finally { setBusy(false) }
+  }
+  return <button type="button" className={className} disabled={busy} onClick={connect}>{busy ? 'Connecting…' : 'Connect wallet'}</button>
+}

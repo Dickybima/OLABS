@@ -1,0 +1,43 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CoinCard, CoinImage, ConnectButton, PairIcon } from '../components/Bits'
+import { messageOf, useToast } from '../components/Toast'
+import { adapter } from '../lib/adapter'
+import { amount, short, usd } from '../lib/format'
+import { useAccount, useLoad, useTitle } from '../lib/hooks'
+
+export default function Profile() {
+  useTitle('Your profile')
+  const account = useAccount()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const { data: wallet } = useLoad(() => adapter.portfolio(), 'portfolio')
+  const { data: coins } = useLoad(() => adapter.listCoins(), 'coins')
+  if (!account) return <main className="wrap empty tall"><h1>Your profile</h1><p className="muted">Connect a wallet to see your coins and earnings.</p><ConnectButton className="btn large" /></main>
+  const created = coins?.filter((c) => c.creator === account) ?? []
+  const held = coins?.filter((c) => (wallet?.coins[c.address] ?? 0) > 0) ?? []
+  const claimable = wallet?.claimableUsd ?? 0
+  const claim = async () => {
+    setBusy(true)
+    try { toast(`Claimed ${usd(await adapter.claim())}`) } catch (e) { toast(messageOf(e)) } finally { setBusy(false) }
+  }
+  return (
+    <main className="wrap stack page">
+      <div className="row"><h1>{short(account)}</h1><button type="button" className="btn outline" onClick={() => adapter.disconnect().catch((e) => toast(messageOf(e)))}>Disconnect</button></div>
+      <div className="profile-top">
+        <section className="panel earn"><h2>Claimable earnings</h2><strong className="huge">{usd(claimable)}</strong><button type="button" className="btn" disabled={claimable <= 0 || busy} onClick={claim}>{busy ? 'Claiming…' : 'Claim'}</button></section>
+        <section className="panel"><h2>Balances</h2><dl className="lines assets">{Object.entries(wallet?.assets ?? {}).map(([s, n]) => <div key={s}><dt className="inline"><PairIcon symbol={s} />{s}</dt><dd>{amount(n)}</dd></div>)}</dl></section>
+      </div>
+      <section className="panel">
+        <h2>Holdings</h2>
+        {held.length ? held.map((c) => (
+          <Link className="holding" key={c.address} to={`/coin/${c.address}`}><CoinImage image={c.image} seed={c.address} name="" /><span className="clip"><b>{c.name}</b><br /><span className="muted">{amount(wallet!.coins[c.address])} {c.symbol}</span></span><span className="end">{usd(wallet!.coins[c.address] * c.priceUsd)}</span></Link>
+        )) : <p className="muted">Coins you buy will appear here.</p>}
+      </section>
+      <section><h2>Launched by you</h2>
+        {created.length ? <div className="coins">{created.map((c) => <CoinCard key={c.address} coin={c} />)}</div>
+          : <div className="panel empty"><p className="muted">You haven’t launched a coin yet.</p><Link className="btn" to="/create">Launch a coin</Link></div>}
+      </section>
+    </main>
+  )
+}
