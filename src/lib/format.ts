@@ -14,7 +14,7 @@ export function amount(n: number) {
   if (n === 0) return '0'
   if (n >= 10_000) return compact.format(n)
   if (n < 0.000001) return '<0.000001'
-  return n.toLocaleString('en-US', { maximumFractionDigits: n >= 1 ? 4 : 6 })
+  return n.toLocaleString('en-US', { maximumFractionDigits: n >= 100 ? 2 : n >= 1 ? 4 : 6 })
 }
 export const percent = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`
 /** Fee rates, without floating point noise: 0.7%, 1%, 1.25%. */

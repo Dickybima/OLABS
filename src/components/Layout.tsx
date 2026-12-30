@@ -18,8 +18,8 @@ export const Logo = ({ size = 34 }: { size?: number }) => (
 const nodes = [[358, 492, 107], [900, 392, 109], [649, 852, 109]]
 
 /** Large rendered version of the logo behind the page header. */
-export const LogoObject = () => (
-  <svg className="logo-object" viewBox="230 262 800 720" aria-hidden="true">
+export const LogoObject = ({ home }: { home: boolean }) => (
+  <svg className={`logo-object ${home ? 'home' : ''}`} viewBox="230 262 800 720" aria-hidden="true">
     <defs>
       <radialGradient id="node" cx=".34" cy=".28" r=".78"><stop offset="0" stopColor="var(--obj-hi)" /><stop offset=".5" stopColor="var(--obj-mid)" /><stop offset="1" stopColor="var(--obj-lo)" /></radialGradient>
     </defs>
@@ -128,6 +128,7 @@ export function Footer() {
           <Moon size={16} /><Sun size={16} /><span className="knob">{dark ? <Moon size={16} /> : <Sun size={16} />}</span>
         </button>
         <span className="muted">{config.demo ? 'Preview build. Coins, balances and trades are simulated.' : `© ${config.brand}`}</span>
+        <span className="built">Built on <b>{config.network.name}</b></span>
       </div>
     </footer>
   )

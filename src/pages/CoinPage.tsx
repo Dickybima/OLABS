@@ -50,14 +50,14 @@ function TradeBox({ coin }: { coin: Coin }) {
   }
   return (
     <form className="panel trade" onSubmit={submit}>
-      <div className="segment">
+      <div className={`segment ${side}`}>
         {(['buy', 'sell'] as const).map((s) => <button type="button" key={s} aria-pressed={side === s} onClick={() => { setSide(s); setText('') }}>{s === 'buy' ? 'Buy' : 'Sell'}</button>)}
       </div>
       <div className="row"><label htmlFor="amount">You pay</label>{account && <span className="muted">Balance {amount(balance)}</span>}</div>
       <div className="amount">
         <input id="amount" inputMode="decimal" autoComplete="off" placeholder="0" value={text} aria-describedby="trade-help"
           onChange={(e) => { const v = e.target.value.replace(',', '.'); if (/^\d*\.?\d*$/.test(v)) setText(v) }} />
-        <span className="clip">{unit}</span>
+        <span className="inline">{buying ? <PairIcon symbol={coin.pairing} /> : <CoinImage image={coin.image} seed={coin.address} name="" />}{unit}</span>
       </div>
       {account && <div className="quick">{[10, 25, 50, 100].map((p) => <button type="button" key={p} disabled={!balance} onClick={() => setText(p === 100 ? String(balance) : String(Number((balance * p / 100).toPrecision(8))))}>{p === 100 ? 'Max' : `${p}%`}</button>)}</div>}
       <dl className="lines" id="trade-help">

@@ -1,8 +1,9 @@
 import { ChartNoAxesColumn, Flame, Sparkles } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Change, CoinCard, CoinImage } from '../components/Bits'
+import { CoinCard, CoinImage } from '../components/Bits'
+import { getPairing } from '../config'
 import { adapter } from '../lib/adapter'
-import { count, usd } from '../lib/format'
+import { ago, count, usd } from '../lib/format'
 import { useLoad, useTitle } from '../lib/hooks'
 import type { Coin } from '../lib/types'
 
@@ -12,25 +13,30 @@ const tabs = [
   { id: 'new', label: 'New', icon: Sparkles, sort: (a: Coin, b: Coin) => b.createdAt - a.createdAt },
 ]
 
+const groups = ['All pairs', 'Crypto', 'Stocks'] as const
+
 export default function Home() {
   useTitle()
   const [params, setParams] = useSearchParams()
   const tab = tabs.find((t) => t.id === params.get('sort')) ?? tabs[0]
   const coins = useLoad(() => adapter.listCoins(), 'coins')
   const stats = useLoad(() => adapter.stats(), 'stats')
-  const trending = [...(coins.data ?? [])].sort(tabs[0].sort).slice(0, 3)
+  const newest = [...(coins.data ?? [])].sort(tabs[2].sort).slice(0, 3)
+  const pairs = groups.find((g) => g === params.get('pairs')) ?? 'All pairs'
+  const shown = coins.data?.filter((c) => pairs === 'All pairs' || getPairing(c.pairing).group === pairs).sort(tab.sort)
+  const update = (key: string, value: string) => setParams((p) => { p.set(key, value); return p }, { replace: true, preventScrollReset: true })
   const s = stats.data
   return (
     <main className="wrap">
       <section className="hero">
         <div><h1>Launch your idea,<br />create a market.</h1><Link className="btn large" to="/create">Launch</Link></div>
         <div className="hero-list">
-          <h2>Trending</h2>
-          {trending.map((c) => (
+          <h2>Just launched</h2>
+          {newest.map((c) => (
             <Link key={c.address} to={`/coin/${c.address}`}>
               <CoinImage image={c.image} seed={c.address} name="" />
               <span className="clip"><b>{c.name}</b><br /><span className="muted">${c.symbol}</span></span>
-              <span className="end">{usd(c.marketCapUsd)}<br /><Change value={c.change24h} /></span>
+              <span className="end">{usd(c.marketCapUsd)}<br /><span className="muted">{ago(c.createdAt)} ago</span></span>
             </Link>
           ))}
         </div>
@@ -44,14 +50,16 @@ export default function Home() {
       <section aria-label="Coins">
         <div className="chips">
           {tabs.map(({ id, label, icon: Icon }) => (
-            <button type="button" key={id} className={`chip ${id}`} aria-pressed={tab.id === id} onClick={() => setParams({ sort: id }, { replace: true, preventScrollReset: true })}>
+            <button type="button" key={id} className={`chip ${id}`} aria-pressed={tab.id === id} onClick={() => update('sort', id)}>
               <i><Icon size={14} aria-hidden="true" /></i>{label}
             </button>
           ))}
+          <div className="ranges pair-filter">{groups.map((g) => <button type="button" key={g} aria-pressed={pairs === g} onClick={() => update('pairs', g)}>{g}</button>)}</div>
         </div>
         {coins.error && <div className="empty"><p>Unable to load coins.</p><button type="button" className="btn outline" onClick={coins.reload}>Try again</button></div>}
+        {shown?.length === 0 && <div className="empty"><p className="muted">No coins with these pairs yet.</p><Link className="btn" to="/create">Launch one</Link></div>}
         <div className="coins">
-          {coins.data ? [...coins.data].sort(tab.sort).map((c) => <CoinCard key={c.address} coin={c} />)
+          {shown ? shown.map((c) => <CoinCard key={c.address} coin={c} />)
             : !coins.error && Array.from({ length: 6 }, (_, i) => <div key={i} className="coin-card skeleton" />)}
         </div>
       </section>

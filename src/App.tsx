@@ -20,7 +20,7 @@ export default function App() {
     <ToastProvider>
       <Ticker />
       <div className="stage">
-        <LogoObject />
+        <LogoObject home={pathname === '/'} />
         <Header />
         <Routes>
           <Route path="/" element={<Home />} />

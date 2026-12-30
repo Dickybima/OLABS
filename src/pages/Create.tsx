@@ -2,6 +2,7 @@ import { ChevronDown, ImagePlus, Image as ImageIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConnectButton, PairIcon } from '../components/Bits'
+import PairPicker from '../components/PairPicker'
 import { messageOf, useToast } from '../components/Toast'
 import { config, explorerUrl, getPairing, isAddress, pairings } from '../config'
 import { adapter } from '../lib/adapter'
@@ -105,7 +106,7 @@ export default function Create() {
         <div className="launch-grid">
           <div className="stack">
             <section className="panel">
-              <h2>Coin</h2>
+              <h2>Coin details</h2>
               <div className="upload-row">
                 <button type="button" className={`upload ${drag ? 'drag' : ''}`} aria-label={image ? 'Change image' : 'Upload image'} onClick={() => file.current?.click()}
                   onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer.files[0]) }}>
@@ -121,9 +122,6 @@ export default function Create() {
               <label>Name<input {...aria('name')} maxLength={32} placeholder="e.g. My Coin" value={name} onChange={(e) => setName(e.target.value)} />{issue('name')}</label>
               <label>Ticker<input {...aria('symbol')} maxLength={10} placeholder="e.g. COIN" autoCapitalize="characters" value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />{issue('symbol')}</label>
               <label><span>Description <span className="muted">(optional)</span></span><textarea rows={3} maxLength={500} placeholder="What’s your coin about?" value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-            </section>
-
-            <section className="panel">
               <Fold title="Social links" note="Optional">
                 {([['website', 'Website', 'https://example.com'], ['x', 'X', 'https://x.com/yourcoin'], ['telegram', 'Telegram', 'https://t.me/yourcoin']] as const).map(([k, label, hint]) => (
                   <label key={k}>{label}<input {...aria(k)} type="url" placeholder={hint} value={links[k]} onChange={(e) => setLinks({ ...links, [k]: e.target.value })} />{issue(k)}</label>
@@ -132,13 +130,8 @@ export default function Create() {
             </section>
 
             <section className="panel">
-              <h2 className="section-title">Trading</h2>
-              <label>Trading pair
-                <span className="field select"><PairIcon symbol={pairing} />
-                  <select value={pairing} onChange={(e) => setPairing(e.target.value)}>
-                    {(['Crypto', 'Stocks'] as const).map((g) => <optgroup key={g} label={g}>{pairings.filter((p) => p.group === g).map((p) => <option key={p.symbol} value={p.symbol}>{p.name === p.symbol ? p.name : `${p.name} (${p.symbol})`}</option>)}</optgroup>)}
-                  </select><ChevronDown size={18} aria-hidden="true" /></span>
-              </label>
+              <h2>Trading</h2>
+              <div className="group"><span id="pair-label">Trading pair</span><PairPicker value={pairing} onChange={setPairing} /></div>
               <p className="hint pair-note">
                 {pair.group === 'Stocks' && 'Tokenised stock issued by xStocks. Not offered to US persons or in restricted countries. '}
                 {Number(pair.address) === 0 ? `${pair.symbol} is the native coin of ${config.network.name}.` : <a href={explorerUrl(pair.address)} target="_blank" rel="noopener noreferrer">Contract {short(pair.address)}</a>}

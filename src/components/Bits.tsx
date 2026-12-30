@@ -4,6 +4,7 @@ import { getPairing } from '../config'
 import { adapter } from '../lib/adapter'
 import { count, percent, usd } from '../lib/format'
 import { useAccount } from '../lib/hooks'
+import { tokenIcons, tokenMarks } from '../lib/tokenIcons'
 import type { Coin } from '../lib/types'
 import { messageOf, useToast } from './Toast'
 
@@ -31,9 +32,18 @@ export function CoinImage({ image, seed, name }: { image?: string; seed: string;
   return <svg className="coin-img" viewBox="0 0 80 80" role="img" aria-label={name}><rect width="80" height="80" fill={bg} />{[0, 1, 2, 3].map(cell)}</svg>
 }
 
-export const PairIcon = ({ symbol }: { symbol: string }) => (
-  <span className="pair-icon" style={{ background: getPairing(symbol).color }} aria-hidden="true">{symbol.replace(/^x/, '')[0]}</span>
-)
+export function PairIcon({ symbol }: { symbol: string }) {
+  const paths = tokenIcons[symbol]
+  const mark = tokenMarks[symbol] ?? symbol[0]
+  return (
+    <span className="pair-icon" style={{ background: getPairing(symbol).color }} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="#fff">
+        {paths ? <g fillRule="evenodd" transform={getPairing(symbol).group === 'Stocks' ? 'translate(5.4 5.4) scale(.55)' : 'translate(2.4 2.4) scale(.8)'}>{paths.map((d) => <path key={d} d={d} />)}</g>
+          : <text x="12" y={mark.length > 1 ? 15.2 : 17} textAnchor="middle" fontSize={mark.length > 1 ? 9 : 14} fontWeight="700">{mark}</text>}
+      </svg>
+    </span>
+  )
+}
 
 export const Change = ({ value }: { value: number | null }) =>
   value === null ? <span className="muted">New</span> : <span className={value >= 0 ? 'up' : 'down'}>{percent(value)}</span>
@@ -43,7 +53,7 @@ export const CoinCard = ({ coin }: { coin: Coin }) => (
     <CoinImage image={coin.image} seed={coin.address} name="" />
     <div className="coin-card-body">
       <div className="row"><strong className="clip">{coin.name}</strong><Change value={coin.change24h} /></div>
-      <span className="muted clip">${coin.symbol}</span>
+      <span className="muted under"><span className="clip">${coin.symbol}</span><span className="pair-tag"><PairIcon symbol={coin.pairing} />{coin.pairing}</span></span>
       <dl className="mini">
         <div><dt>Market cap</dt><dd>{usd(coin.marketCapUsd)}</dd></div>
         <div><dt>24h volume</dt><dd>{usd(coin.volume24hUsd)}</dd></div>
