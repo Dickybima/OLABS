@@ -30,7 +30,7 @@ export const config = {
   uniswap: { poolManager: '0x360e68faccca8ca495c1b759fd9eee466db9fb32', quoter: '0x8928074ca1b241d8ec02815881c1af11e8bc5219', stateView: '0x76fd297e2d437cd7f76d50f01afe6160f86e9990' },
   demo: !contracts.launchpad || !contracts.router,
   totalSupply: 1_000_000_000,
-  startingMarketCapUsd: 7_500,
+  startingMarketCapUsd: 3_000,
   /** Shown to users. The amount charged is set in the contract, as are the fees below. */
   launchFee: { amount: 0, symbol: 'OKB' },
   /** Trading fee = creator fee + platform fee + whatever extra the creator adds. */
