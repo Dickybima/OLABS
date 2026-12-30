@@ -87,7 +87,7 @@ const PrivacyEn = () => (
     <p>The site saves your language, your light or dark theme and the wallet you last used{config.demo && ', along with your simulated coins and trades'}. Privy also saves what it needs to keep you connected, and sets security cookies on its own domain. Clear the site’s data in your browser to remove what is saved here. {brand} does not use advertising or analytics cookies.</p>
     <h2>Who else receives data</h2>
     <ul>
-      <li>Vercel hosts the site and handles technical data such as your IP address.</li>
+      <li>Our hosting provider runs the site’s servers and handles technical data such as your IP address.</li>
       <li>Privy runs wallet connections and email sign-in. It receives your IP address, and may receive the address of a wallet you connect. If you sign in with your email, it receives that email and holds the wallet it makes for you. See <Out href="https://www.privy.io/privacy-policy">Privy’s privacy policy</Out>.</li>
       <li>WalletConnect provides the list of wallets and links phone wallets to the site. It receives your IP address.</li>
       <li>The {network.name} network endpoint receives your IP address and the wallet addresses being looked up.</li>

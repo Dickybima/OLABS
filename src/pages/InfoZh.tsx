@@ -88,7 +88,7 @@ export const PrivacyZh = () => (
     <p>本网站会保存你选择的语言、浅色或深色主题，以及上次使用的钱包{config.demo && '，还有你的模拟代币和交易'}。Privy 也会保存维持连接所需的信息，并在其自己的域名下设置安全 Cookie。你可以在浏览器中清除本网站的数据来删除保存在此处的信息。{brand} 不使用广告或分析类 Cookie。</p>
     <h2>还有谁会收到数据</h2>
     <ul>
-      <li>Vercel 托管本网站，并处理你的 IP 地址等技术数据。</li>
+      <li>我们的托管服务商运行本网站的服务器，并处理你的 IP 地址等技术数据。</li>
       <li>Privy 提供钱包连接和邮箱登录服务。它会收到你的 IP 地址，也可能收到你所连接钱包的地址。如果你使用邮箱登录，它会收到该邮箱，并保管为你创建的钱包。请参阅 <Out href="https://www.privy.io/privacy-policy">Privy 的隐私政策</Out>。</li>
       <li>WalletConnect 提供钱包列表，并将手机钱包连接到本网站。它会收到你的 IP 地址。</li>
       <li>{network.name} 网络节点会收到你的 IP 地址以及被查询的钱包地址。</li>
