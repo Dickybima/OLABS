@@ -34,7 +34,11 @@ const zh = {
   'Could not copy the address': '无法复制地址', 'Copy address {0}': '复制地址 {0}', 'Bought {0} {1}': '已买入 {0} {1}', 'Sold {0} {1}': '已卖出 {0} {1}', 'Buy': '买入', 'Sell': '卖出', 'You pay': '你支付', 'Balance {0}': '余额 {0}', 'Max': '全部', 'You receive': '你将收到', 'Price impact': '价格影响', 'Least you get': '最少收到', 'Fee ({0})': '手续费（{0}）', 'Not enough {0}': '{0} 不足', 'Buy {0}': '买入 {0}', 'Sell {0}': '卖出 {0}', 'Confirming…': '确认中…',
   'Fees ready to buy back': '可用于回购的手续费', 'Vesting': '释放中', 'Ready to release': '可释放', 'Bought back and vesting': '已回购并开始释放', 'Buy back now': '立即回购', 'Coins released': '代币已释放', 'Release coins': '释放代币',
   'Coin': '代币', 'Unable to load this coin': '无法加载该代币', 'Coin not found': '未找到该代币', 'Check the address, or browse all coins.': '请检查地址，或浏览全部代币。', 'Browse coins': '浏览代币', 'All': '全部', 'Age': '时间', 'Live activity': '实时动态', 'Trader': '交易者', 'Type': '类型', 'Value': '金额', 'No trades yet. The first buy will show up here.': '暂无交易，第一笔买入将显示在这里。', 'Holder': '持有人', 'Share of supply': '供应量占比', 'Liquidity pool': '流动性池', 'Fees and vesting': '手续费与释放',
-  'About': '关于', 'Creator': '创作者', 'Paired with': '交易对', 'On': '开启', 'Off': '关闭', 'Now': '现在', 'Simulated': '模拟数据', 'Candle chart. Latest price {0}. Use the arrow keys to read values.': 'K线图，最新价格 {0}。使用方向键查看数值。', 'Candle length': 'K线周期',
+  'About': '关于', 'Creator': '创作者', 'Paired with': '交易对', 'On': '开启', 'Off': '关闭', 'Now': '现在', 'Simulated': '模拟数据', 'Candle chart. Latest price {0}. Use the arrow keys to read values, and plus or minus to zoom.': 'K线图，最新价格 {0}。使用方向键查看数值，按加号或减号缩放。', 'Candle length': 'K线周期',
+  'Zoom': '缩放',
+  'Zoom in': '放大',
+  'Zoom out': '缩小',
+  'Reset chart': '重置图表',
   // Profile
   'Your profile': '个人主页', 'Connect a wallet to see your coins and earnings.': '连接钱包以查看你的代币和收入。', 'Claimed {0}': '已领取 {0}', 'Disconnect': '断开连接', 'Claimable earnings': '可领取收入', 'Claiming…': '领取中…', 'Claim': '领取', 'Balances': '余额', 'Hide stocks': '隐藏股票', 'Show stocks': '显示股票', 'Holdings': '持仓', 'Coins you buy will appear here.': '你买入的代币将显示在这里。', 'Launched by you': '你发行的代币', 'You haven’t launched a coin yet.': '你还没有发行代币。', 'Launch a coin': '发行代币',
   // Wallet and network
