@@ -127,7 +127,7 @@ export default function CoinPage() {
           {links.length > 0 && <div className="links">{links.map(([label, url]) => <a key={label} className="btn outline" href={url} target="_blank" rel="noopener noreferrer nofollow">{label}<ExternalLink size={14} /></a>)}</div>}
           <dl className="lines">
             <div><dt>Creator</dt><dd>{short(coin.creator)}</dd></div>
-            <div><dt>Network</dt><dd>{config.networkName}</dd></div>
+            <div><dt>Network</dt><dd>{config.network.name}</dd></div>
             <div><dt>Paired with</dt><dd className="inline"><PairIcon symbol={coin.pairing} />{coin.pairing}</dd></div>
             <div><dt>Creator fee</dt><dd>{rate(coin.creatorFeePercent)}</dd></div>
             <div><dt>Fee recipient</dt><dd>{short(coin.feeRecipient)}</dd></div>

@@ -32,7 +32,7 @@ export function CoinImage({ image, seed, name }: { image?: string; seed: string;
 }
 
 export const PairIcon = ({ symbol }: { symbol: string }) => (
-  <span className="pair-icon" style={{ background: getPairing(symbol).color }} aria-hidden="true">{symbol[0]}</span>
+  <span className="pair-icon" style={{ background: getPairing(symbol).color }} aria-hidden="true">{symbol.replace(/^x/, '')[0]}</span>
 )
 
 export const Change = ({ value }: { value: number | null }) =>

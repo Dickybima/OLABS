@@ -6,7 +6,7 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const SUPPLY = config.totalSupply
 const START = Date.now()
-const KEY = 'olabs.demo.v2'
+const KEY = 'olabs.demo.v3'
 const ME = '0x0000000000000000000000000000000000DE4000'
 
 type Base = Omit<Coin, 'priceUsd' | 'marketCapUsd' | 'volume24hUsd' | 'change24h'> & {
@@ -267,7 +267,7 @@ export const demoAdapter: LaunchpadAdapter = {
     requireAccount()
     await wait(500)
     const usd = state.claimable
-    commit({ ...state, claimable: 0, assets: { ...state.assets, ETH: (state.assets.ETH ?? 0) + usd / getPairing('ETH').demoUsd } })
+    commit({ ...state, claimable: 0, assets: { ...state.assets, USDT0: (state.assets.USDT0 ?? 0) + usd } })
     return usd
   },
 }

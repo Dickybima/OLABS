@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConnectButton, PairIcon } from '../components/Bits'
 import { messageOf, useToast } from '../components/Toast'
-import { config, isAddress, pairings } from '../config'
+import { config, explorerUrl, getPairing, isAddress, pairings } from '../config'
 import { adapter } from '../lib/adapter'
 import { rate, short, usd } from '../lib/format'
 import { useAccount, useLoad, useTitle } from '../lib/hooks'
@@ -49,6 +49,7 @@ export default function Create() {
   const [buybackVest, setBuybackVest] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const pair = getPairing(pairing)
   const openingBuy = Number(opening) || 0
   const extraFee = Number(extra) || 0
   const creatorFee = config.creatorFeePercent + extraFee
@@ -135,9 +136,13 @@ export default function Create() {
               <label>Trading pair
                 <span className="field select"><PairIcon symbol={pairing} />
                   <select value={pairing} onChange={(e) => setPairing(e.target.value)}>
-                    {(['Crypto', 'Stocks'] as const).map((g) => <optgroup key={g} label={g}>{pairings.filter((p) => p.group === g).map((p) => <option key={p.symbol} value={p.symbol}>{p.name}</option>)}</optgroup>)}
+                    {(['Crypto', 'Stocks'] as const).map((g) => <optgroup key={g} label={g}>{pairings.filter((p) => p.group === g).map((p) => <option key={p.symbol} value={p.symbol}>{p.name === p.symbol ? p.name : `${p.name} (${p.symbol})`}</option>)}</optgroup>)}
                   </select><ChevronDown size={18} aria-hidden="true" /></span>
               </label>
+              <p className="hint pair-note">
+                {pair.group === 'Stocks' && 'Tokenised stock issued by xStocks. Not offered to US persons or in restricted countries. '}
+                {Number(pair.address) === 0 ? `${pair.symbol} is the native coin of ${config.network.name}.` : <a href={explorerUrl(pair.address)} target="_blank" rel="noopener noreferrer">Contract {short(pair.address)}</a>}
+              </p>
               <label>Opening buy
                 <span className="field"><input {...aria('opening')} inputMode="decimal" autoComplete="off" placeholder="0" value={opening} onChange={(e) => { const v = decimal(e.target.value); if (v !== null) setOpening(v) }} /><PairIcon symbol={pairing} /></span>
                 {issue('opening') || (openingBuy > 0 && <span className="hint">About {rate(share)} of supply. Maximum {config.maxOpeningBuyPercent}%.</span>)}
@@ -164,7 +169,7 @@ export default function Create() {
               <div className="preview-img">{image && image !== brokenImage ? <img src={image} alt="" /> : <><ImageIcon size={30} />Your coin image</>}</div>
               <h3 className="clip">{name || 'Your coin'}</h3><span className="muted">${symbol || 'TICKER'}</span>
               <dl className="lines">
-                <div><dt>Network</dt><dd>{config.networkName}</dd></div>
+                <div><dt>Network</dt><dd>{config.network.name}</dd></div>
                 <div><dt>Trading pair</dt><dd className="inline"><PairIcon symbol={pairing} />{pairing}</dd></div>
                 <div><dt>Opening market cap</dt><dd>{usd(config.startingMarketCapUsd)}</dd></div>
                 <div><dt>Launch fee</dt><dd className="inline">{config.launchFee.amount}<PairIcon symbol={config.launchFee.symbol} /></dd></div>
