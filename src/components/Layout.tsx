@@ -15,28 +15,6 @@ export const Logo = ({ size = 34 }: { size?: number }) => (
   </svg>
 )
 
-const nodes = [[358, 492, 107], [900, 392, 109], [649, 852, 109]]
-
-/** Large rendered version of the logo behind the page header. */
-export const LogoObject = ({ home }: { home: boolean }) => (
-  <svg className={`logo-object ${home ? 'home' : ''}`} viewBox="230 262 800 720" aria-hidden="true">
-    <defs>
-      <radialGradient id="node" cx=".34" cy=".28" r=".78"><stop offset="0" stopColor="var(--obj-hi)" /><stop offset=".5" stopColor="var(--obj-mid)" /><stop offset="1" stopColor="var(--obj-lo)" /></radialGradient>
-    </defs>
-    {nodes.map(([x, y], i) => {
-      const [x2, y2] = nodes[(i + 1) % 3]
-      return (
-        <g key={i} strokeLinecap="round">
-          <line x1={x} y1={y} x2={x2} y2={y2} stroke="var(--obj-lo)" strokeWidth="44" />
-          <line x1={x - 3} y1={y - 5} x2={x2 - 3} y2={y2 - 5} stroke="var(--obj-mid)" strokeWidth="28" />
-          <line x1={x - 5} y1={y - 9} x2={x2 - 5} y2={y2 - 9} stroke="var(--obj-hi)" strokeWidth="8" />
-        </g>
-      )
-    })}
-    {nodes.map(([cx, cy, r]) => <circle key={cx} cx={cx} cy={cy} r={r} fill="url(#node)" />)}
-  </svg>
-)
-
 export function Ticker() {
   const { data } = useLoad(async () => {
     const [trades, coins] = await Promise.all([adapter.recentTrades(), adapter.listCoins()])

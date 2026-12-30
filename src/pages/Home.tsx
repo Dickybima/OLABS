@@ -1,6 +1,7 @@
 import { ChartNoAxesColumn, Flame, Sparkles } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CoinCard, CoinImage } from '../components/Bits'
+import LogoObject from '../components/LogoObject'
 import { getPairing } from '../config'
 import { adapter } from '../lib/adapter'
 import { ago, count, usd } from '../lib/format'
@@ -30,16 +31,17 @@ export default function Home() {
     <main className="wrap">
       <section className="hero">
         <div><h1>Launch your idea,<br />create a market.</h1><Link className="btn large" to="/create">Launch</Link></div>
-        <div className="hero-list">
-          <h2>Just launched</h2>
-          {newest.map((c) => (
-            <Link key={c.address} to={`/coin/${c.address}`}>
-              <CoinImage image={c.image} seed={c.address} name="" />
-              <span className="clip"><b>{c.name}</b><br /><span className="muted">${c.symbol}</span></span>
-              <span className="end">{usd(c.marketCapUsd)}<br /><span className="muted">{ago(c.createdAt)} ago</span></span>
-            </Link>
-          ))}
-        </div>
+        <LogoObject spin className="hero-logo" />
+      </section>
+      <section className="latest" aria-labelledby="latest">
+        <h2 id="latest">Just launched</h2>
+        {newest.map((c) => (
+          <Link key={c.address} to={`/coin/${c.address}`}>
+            <CoinImage image={c.image} seed={c.address} name="" />
+            <span className="clip"><b>{c.name}</b><br /><span className="muted">{ago(c.createdAt)} ago</span></span>
+            <span className="end">{usd(c.marketCapUsd)}</span>
+          </Link>
+        ))}
       </section>
       <dl className="stats">
         <div><dt>Volume</dt><dd>{s ? usd(s.volume) : '–'}</dd></div>
